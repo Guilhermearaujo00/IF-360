@@ -55,7 +55,7 @@ namespace RoleUI
         TextMeshProUGUI _etapaTxt, _tempoTxt, _msg;
         readonly int[] _opcoes = new int[5];
         int[] _padrao;
-        int _etapa, _faltando, _resposta;
+        int _etapa, _faltando, _resposta, _ultimoSegundoExibido = -1;
         float _tempo;
         bool _encerrando;
 
@@ -129,6 +129,7 @@ namespace RoleUI
         {
             _etapa++;
             _tempo = tempoPorEtapa;
+            _ultimoSegundoExibido = -1;
             _etapaTxt.text = "ETAPA " + _etapa + " DE " + etapas;
             _msg.text = "Complete o padrão com a cor que falta.";
 
@@ -269,7 +270,12 @@ namespace RoleUI
         void AtualizarTempo()
         {
             float p = Mathf.Clamp01(_tempo / tempoPorEtapa);
-            _tempoTxt.text = "TEMPO " + Mathf.CeilToInt(_tempo) + "s";
+            int seg = Mathf.CeilToInt(_tempo);
+            if (seg != _ultimoSegundoExibido)
+            {
+                _ultimoSegundoExibido = seg;
+                _tempoTxt.SetText("TEMPO {0}s", seg);
+            }
             _barra.anchorMax = new Vector2(p, 1f);
             bool folga = p > .33f;
             _barraMiolo.color = folga ? RoleTheme.Green : RoleTheme.Red;

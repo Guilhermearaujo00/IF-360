@@ -44,10 +44,13 @@ namespace RoleUI
             "Dica: Esc cancela os minijogos."
         };
 
+        static string[] _pctCache;
+
         RectTransform _titulo, _preenchimento;
         TextMeshProUGUI _pct, _dica;
         readonly RectTransform[] _quadrados = new RectTransform[3];
         float _alvo, _atual;
+        int _ultimoPct = -1;
 
         void Construir(Transform raiz)
         {
@@ -102,6 +105,7 @@ namespace RoleUI
             foreach (var t in _titulo.GetComponentsInChildren<TextMeshProUGUI>()) t.text = titulo;
             _alvo = 0f;
             _atual = 0f;
+            _ultimoPct = -1;
             _dica.text = dicas != null && dicas.Length > 0 ? dicas[Random.Range(0, dicas.Length)] : "";
             gameObject.SetActive(true);
             Ativo = true;
@@ -160,7 +164,15 @@ namespace RoleUI
         {
             _preenchimento.anchorMax = new Vector2(_atual, 1f);
             _preenchimento.gameObject.SetActive(_atual > .02f);
-            _pct.text = "Progresso: " + Mathf.RoundToInt(_atual * 100f) + "%";
+            int pct = Mathf.RoundToInt(_atual * 100f);
+            if (pct == _ultimoPct) return;
+            _ultimoPct = pct;
+            if (_pctCache == null)
+            {
+                _pctCache = new string[101];
+                for (int i = 0; i <= 100; i++) _pctCache[i] = "Progresso: " + i + "%";
+            }
+            _pct.text = _pctCache[pct];
         }
 
         void OnDestroy() { Ativo = false; }
