@@ -36,7 +36,7 @@ namespace RoleUI
             Ativo = false;
         }
 
-        GameObject _caixa;
+        GameObject _caixa, _dica;
         TextMeshProUGUI _nome, _texto;
         Image _etiquetaFundo;
         Coroutine _rotina;
@@ -69,6 +69,7 @@ namespace RoleUI
 
             var dica = RoleUIKit.Dicas(caixa, "dica", RoleTheme.Ink, true, RoleStrings.DicaContinuarTecla + "|" + RoleStrings.DicaContinuarAcao);
             RoleUIKit.Ancorar(dica, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-30f, 18f), Vector2.zero);
+            _dica = dica.gameObject;
 
             _caixa.SetActive(false);
         }
@@ -109,6 +110,61 @@ namespace RoleUI
             }
 
             return true;
+        }
+
+        /// <summary>Exibe a caixa para controle externo (sem iniciar digitação automática).</summary>
+        public void ExibirCaixa()
+        {
+            if (_caixa == null) return;
+            bool estavaAtivo = _caixa.activeSelf && Ativo;
+            _caixa.SetActive(true);
+            Ativo = true;
+            if (_rotina != null)
+            {
+                StopCoroutine(_rotina);
+                _rotina = null;
+            }
+            _completo = true;
+            _texto.pageToDisplay = 1;
+            _texto.maxVisibleCharacters = 99999;
+            if (!estavaAtivo) RoleUIEvents.DispararAbrir();
+        }
+
+        /// <summary>Define o falante e aplica estilo da biblioteca, se existir.</summary>
+        public void DefinirFalante(string nome, Color? corEtiqueta = null)
+        {
+            if (_nome != null) _nome.text = nome ?? string.Empty;
+            Color cor = corEtiqueta ?? ObterCorFalante(nome);
+            if (_etiquetaFundo != null) _etiquetaFundo.color = cor;
+        }
+
+        /// <summary>Define o conteúdo do texto para controle externo (sem digitação automática do RoleUI).</summary>
+        public void DefinirConteudo(string texto, bool destacar = true)
+        {
+            if (_texto == null) return;
+            if (_rotina != null)
+            {
+                StopCoroutine(_rotina);
+                _rotina = null;
+            }
+            _texto.text = destacar ? Destacar(texto ?? string.Empty) : (texto ?? string.Empty);
+            _texto.pageToDisplay = 1;
+            _texto.maxVisibleCharacters = 99999;
+            _texto.ForceMeshUpdate();
+            _completo = true;
+        }
+
+        /// <summary>Mostra ou oculta o indicador de continuar.</summary>
+        public void MostrarIndicador(bool visivel)
+        {
+            if (_dica != null) _dica.SetActive(visivel);
+        }
+
+        static Color ObterCorFalante(string nome)
+        {
+            var lib = Resources.Load<RoleSpeakerStyleLibrary>("RoleUI/RoleSpeakerStyleLibrary");
+            if (lib != null && lib.TentarObterCor(nome, out var cor)) return cor;
+            return RoleTheme.Green;
         }
 
         public void Esconder()

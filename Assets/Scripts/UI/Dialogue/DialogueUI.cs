@@ -2,6 +2,7 @@ namespace IF360
 {
 using TMPro;
 using UnityEngine;
+using RoleUI;
 
 /// <summary>
 /// Camada 100% visual do diálogo. NÃO tem lógica de estados, NÃO lê input
@@ -36,11 +37,25 @@ public class DialogueUI : MonoBehaviour
 
     public void Mostrar()
     {
+        if (usarRoleUI)
+        {
+            if (caixa != null) caixa.SetActive(false);
+            RoleDialogueUI.Instancia.ExibirCaixa();
+            return;
+        }
+
         if (caixa != null) caixa.SetActive(true);
     }
 
     public void Esconder()
     {
+        if (usarRoleUI)
+        {
+            if (caixa != null) caixa.SetActive(false);
+            if (RoleDialogueUI.Instancia != null) RoleDialogueUI.Instancia.Esconder();
+            return;
+        }
+
         if (caixa != null) caixa.SetActive(false);
     }
 
@@ -48,16 +63,34 @@ public class DialogueUI : MonoBehaviour
 
     public void DefinirNome(string valor)
     {
+        if (usarRoleUI)
+        {
+            RoleDialogueUI.Instancia.DefinirFalante(valor);
+            return;
+        }
+
         if (nome != null) nome.text = valor;
     }
 
     public void DefinirTexto(string valor)
     {
+        if (usarRoleUI)
+        {
+            RoleDialogueUI.Instancia.DefinirConteudo(valor, true);
+            return;
+        }
+
         if (texto != null) texto.text = valor;
     }
 
     public void MostrarIndicador(bool visivel)
     {
+        if (usarRoleUI)
+        {
+            if (RoleDialogueUI.Instancia != null) RoleDialogueUI.Instancia.MostrarIndicador(visivel);
+            return;
+        }
+
         if (dica != null) dica.SetActive(visivel);
     }
 }
