@@ -17,6 +17,9 @@ public class TelaCarregamento : MonoBehaviour
     [Tooltip("Quando ativo, usa a apresentação visual do kit RoleUI (integração em fases).")]
     [SerializeField] private bool usarRoleUI;
 
+    /// <summary>Alternância global para uso do RoleUI quando a instância é criada em runtime.</summary>
+    public static bool UsarRoleUIGlobal;
+
     private GameObject painel;
     private TMP_Text textoStatus;
     private TMP_Text textoProgresso;
@@ -24,7 +27,11 @@ public class TelaCarregamento : MonoBehaviour
     private Coroutine rotinaCarregamento;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetarInstancia() => Instancia = null;
+    private static void ResetarInstancia()
+    {
+        Instancia = null;
+        UsarRoleUIGlobal = false;
+    }
 
     private void Awake()
     {
