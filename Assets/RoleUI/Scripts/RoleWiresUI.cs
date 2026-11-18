@@ -199,8 +199,12 @@ namespace RoleUI
             _seta.anchoredPosition = new Vector2(22f, -(50f + 100f * _sel));
         }
 
-        void Mover(int dir)
+        /// <summary>Move a seleção do fio (-1 ou +1).</summary>
+        public void Mover(int dir)
         {
+            if (!Ativo || _encerrando || _resolvido) return;
+            if (dir == 0) dir = 1;
+            dir = dir > 0 ? 1 : -1;
             for (int k = 0; k < 3; k++)
             {
                 _sel = (_sel + dir + 3) % 3;
@@ -209,9 +213,11 @@ namespace RoleUI
             Marcar();
         }
 
-        void Ligar(int tomada)
+        /// <summary>Liga o fio selecionado à tomada informada (0 a 2).</summary>
+        public void Ligar(int tomada)
         {
-            if (_encerrando || _ligado[_sel]) return;
+            if (!Ativo || _encerrando || _resolvido || _ligado[_sel]) return;
+            if (tomada < 0 || tomada > 2) return;
             if (_corDaTomada[tomada] != _sel)
             {
                 _msg.text = "Essa tomada não combina com o fio.";
@@ -234,6 +240,31 @@ namespace RoleUI
                 _msg.text = "Boa! Falta ligar o resto.";
                 Mover(1);
             }
+        }
+
+        /// <summary>Confirma a ligação tentando a tomada correspondente ao fio selecionado.</summary>
+        public void Confirmar()
+        {
+            if (!Ativo || _encerrando || _resolvido) return;
+            for (int i = 0; i < 3; i++)
+            {
+                if (_corDaTomada[i] == _sel)
+                {
+                    Ligar(i);
+                    return;
+                }
+            }
+        }
+
+        /// <summary>Cancela o minijogo.</summary>
+        public void Cancelar()
+        {
+            if (!Ativo || _resolvido) return;
+            _resolvido = true;
+            Fechar();
+            var cb = _aoCancelar;
+            _aoCancelar = null;
+            cb?.Invoke();
         }
 
         static void Segmento(RectTransform r, Vector2 a, Vector2 b, float espessura)
@@ -276,15 +307,7 @@ namespace RoleUI
             if (RoleInput.Esquerda() || RoleInput.Cima()) Mover(-1);
             else if (RoleInput.Direita() || RoleInput.Baixo()) Mover(1);
             for (int n = 1; n <= 3; n++) if (RoleInput.Numero(n)) Ligar(n - 1);
-            if (RoleInput.Cancelar())
-            {
-                if (_resolvido) return;
-                _resolvido = true;
-                Fechar();
-                var cb = _aoCancelar;
-                _aoCancelar = null;
-                cb?.Invoke();
-            }
+            if (RoleInput.Cancelar()) Cancelar();
         }
 
         void OnDisable() { Ativo = false; }

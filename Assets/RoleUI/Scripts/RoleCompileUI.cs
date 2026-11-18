@@ -214,7 +214,7 @@ namespace RoleUI
         /// <summary>Escolhe a opção da posição k (0 a 4). Útil se você ler o teclado por conta própria.</summary>
         public void Escolher(int k)
         {
-            if (_encerrando || k < 0 || k > 4) return;
+            if (!Ativo || _encerrando || _resolvido || k < 0 || k > 4) return;
             if (_opcoes[k] == _resposta)
             {
                 RoleUIKit.LimparFilhos(_celulaOculta.transform);
@@ -229,6 +229,26 @@ namespace RoleUI
                 _msg.text = "Cor errada! -" + Mathf.RoundToInt(penalidade) + "s";
                 StartCoroutine(Tremer());
             }
+        }
+
+        /// <summary>Move a seleção (sem efeito neste minijogo, que usa escolha direta por número).</summary>
+        public void Mover(int direcao) { }
+
+        /// <summary>Confirma a ação atual (sem efeito; use Escolher para selecionar uma cor).</summary>
+        public void Confirmar() { }
+
+        /// <summary>Liga/conecta (sem efeito neste minijogo).</summary>
+        public void Ligar(int indice) { }
+
+        /// <summary>Cancela o minijogo.</summary>
+        public void Cancelar()
+        {
+            if (!Ativo || _resolvido) return;
+            _resolvido = true;
+            Fechar();
+            var cb = _aoCancelar;
+            _aoCancelar = null;
+            cb?.Invoke();
         }
 
         IEnumerator Acertou()
@@ -307,15 +327,7 @@ namespace RoleUI
             AtualizarTempo();
             if (!lerTeclado) return;
             for (int n = 1; n <= 5; n++) if (RoleInput.Numero(n)) Escolher(n - 1);
-            if (RoleInput.Cancelar())
-            {
-                if (_resolvido) return;
-                _resolvido = true;
-                Fechar();
-                var cb = _aoCancelar;
-                _aoCancelar = null;
-                cb?.Invoke();
-            }
+            if (RoleInput.Cancelar()) Cancelar();
         }
 
         void OnDisable() { Ativo = false; }

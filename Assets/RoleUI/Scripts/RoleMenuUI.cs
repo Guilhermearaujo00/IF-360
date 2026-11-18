@@ -155,7 +155,7 @@ namespace RoleUI
             if (indice < 0 || indice >= _itens.Length) return;
             if (!_habilitado[indice]) return;
             Selecionar(indice);
-            ConfirmarSelecao();
+            Confirmar();
         }
 
         static void Brilho(Transform raiz, Color cor, Vector2 pos)
@@ -239,7 +239,15 @@ namespace RoleUI
             }
         }
 
-        void ConfirmarSelecao()
+        /// <summary>Move a seleção no menu (direção -1 para cima, +1 para baixo).</summary>
+        public void Mover(int direcao)
+        {
+            if (!Ativo || _resolvido || direcao == 0) return;
+            Selecionar(IndiceNavegacao(direcao > 0 ? 1 : -1));
+        }
+
+        /// <summary>Confirma o item selecionado.</summary>
+        public void Confirmar()
         {
             if (_resolvido || aoEscolher == null) return;
             if (_sel < 0 || _sel >= _itens.Length) return;
@@ -248,7 +256,8 @@ namespace RoleUI
             aoEscolher(_sel);
         }
 
-        void Cancelar()
+        /// <summary>Cancela/fecha o menu.</summary>
+        public void Cancelar()
         {
             if (_resolvido || aoCancelar == null) return;
             _resolvido = true;
@@ -258,9 +267,9 @@ namespace RoleUI
         void Update()
         {
             if (!Ativo || !lerTeclado || _resolvido) return;
-            if (RoleInput.Cima()) Selecionar(IndiceNavegacao(-1));
-            else if (RoleInput.Baixo()) Selecionar(IndiceNavegacao(1));
-            else if (RoleInput.Confirmar()) ConfirmarSelecao();
+            if (RoleInput.Cima()) Mover(-1);
+            else if (RoleInput.Baixo()) Mover(1);
+            else if (RoleInput.Confirmar()) Confirmar();
             else if (RoleInput.Esquerda() && aoAjustar != null) aoAjustar(_sel, -1);
             else if (RoleInput.Direita() && aoAjustar != null) aoAjustar(_sel, 1);
             else if (RoleInput.Cancelar()) Cancelar();
