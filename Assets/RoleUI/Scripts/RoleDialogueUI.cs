@@ -67,7 +67,7 @@ namespace RoleUI
             er.anchoredPosition = new Vector2(30f, 0f);
             er.localRotation = Quaternion.Euler(0f, 0f, 2f);
 
-            var dica = RoleUIKit.Dicas(caixa, "dica", RoleTheme.Ink, true, "E|continuar");
+            var dica = RoleUIKit.Dicas(caixa, "dica", RoleTheme.Ink, true, RoleStrings.DicaContinuarTecla + "|" + RoleStrings.DicaContinuarAcao);
             RoleUIKit.Ancorar(dica, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-30f, 18f), Vector2.zero);
 
             _caixa.SetActive(false);
@@ -124,7 +124,7 @@ namespace RoleUI
 
         static string Destacar(string t)
         {
-            return t.Replace("[[", "<mark=#E8261C88>").Replace("]]", "</mark>");
+            return t.Replace("[[", RoleStrings.MarcacaoDestaqueInicio).Replace("]]", RoleStrings.MarcacaoDestaqueFim);
         }
 
         IEnumerator Digitar(float cps)

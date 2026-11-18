@@ -81,7 +81,7 @@ namespace RoleUI
             }
             else
             {
-                var t = RoleUIKit.TextoGraffiti(raiz, "titulo", "ROLÊ\n<size=50%>NO CAMPUS</size>", 110f);
+                var t = RoleUIKit.TextoGraffiti(raiz, "titulo", RoleStrings.MenuTituloFallback, 110f);
                 RoleUIKit.Ancorar(t, topo, topo, new Vector2(0f, -34f), new Vector2(900f, 250f));
                 t.localRotation = Quaternion.Euler(0f, 0f, 3f);
             }
@@ -125,7 +125,11 @@ namespace RoleUI
                 ConfigurarMouse(item.gameObject, i);
             }
 
-            var dicas = RoleUIKit.Dicas(raiz, "dicas", RoleTheme.Muted, false, "W S|navega", "Enter|seleciona", "A D|ajusta", "Esc|fecha");
+            var dicas = RoleUIKit.Dicas(raiz, "dicas", RoleTheme.Muted, false,
+                RoleStrings.MenuDicaNavegarTecla + "|" + RoleStrings.MenuDicaNavegarAcao,
+                RoleStrings.MenuDicaSelecionarTecla + "|" + RoleStrings.MenuDicaSelecionarAcao,
+                RoleStrings.MenuDicaAjustarTecla + "|" + RoleStrings.MenuDicaAjustarAcao,
+                RoleStrings.MenuDicaFecharTecla + "|" + RoleStrings.MenuDicaFecharAcao);
             RoleUIKit.Ancorar(dicas, new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0f, 26f), Vector2.zero);
         }
 

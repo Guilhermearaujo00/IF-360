@@ -38,11 +38,7 @@ namespace RoleUI
             Ativo = false;
         }
 
-        public string[] dicas =
-        {
-            "Dica: aperte E para conversar com as pessoas do campus.",
-            "Dica: Esc cancela os minijogos."
-        };
+        public string[] dicas;
 
         static string[] _pctCache;
 
@@ -54,6 +50,9 @@ namespace RoleUI
 
         void Construir(Transform raiz)
         {
+            if (dicas == null || dicas.Length == 0)
+                dicas = (string[])RoleStrings.CarregandoDicasPadrao.Clone();
+
             var fundo = RoleUIKit.Caixa(raiz, "fundo", new Color(0.07f, 0.07f, 0.07f, 1f));
             RoleUIKit.Esticar(fundo.rectTransform);
             fundo.raycastTarget = true;
@@ -100,7 +99,7 @@ namespace RoleUI
             RoleUIKit.Ancorar(b.rectTransform, C, C, pos, new Vector2(900f, 900f));
         }
 
-        public void Mostrar(string titulo = "CARREGANDO")
+        public void Mostrar(string titulo = RoleStrings.CarregandoTituloPadrao)
         {
             foreach (var t in _titulo.GetComponentsInChildren<TextMeshProUGUI>()) t.text = titulo;
             _alvo = 0f;
@@ -173,7 +172,7 @@ namespace RoleUI
             if (_pctCache == null)
             {
                 _pctCache = new string[101];
-                for (int i = 0; i <= 100; i++) _pctCache[i] = "Progresso: " + i + "%";
+                for (int i = 0; i <= 100; i++) _pctCache[i] = string.Format(RoleStrings.CarregandoProgressoFormato, i);
             }
             _pct.text = _pctCache[pct];
         }

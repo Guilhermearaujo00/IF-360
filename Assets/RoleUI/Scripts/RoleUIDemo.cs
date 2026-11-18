@@ -14,8 +14,8 @@ namespace RoleUI
             {
                 case Tela.Menu:
                     var m = RoleMenuUI.Criar(new[] { "Iniciar Jogo", "Continuar", "Configurações", "Créditos", "Sair" },
-                        i => Debug.Log("Escolheu o item " + i));
-                    m.aoCancelar = () => Debug.Log("Esc");
+                        i => Debug.Log(RoleStrings.DemoMenuEscolheuItem + i));
+                    m.aoCancelar = () => Debug.Log(RoleStrings.DemoMenuEsc);
                     m.Abrir();
                     break;
                 case Tela.Dialogo:
@@ -28,10 +28,10 @@ namespace RoleUI
                         new[] { new RoleAlvo("JP", false), new RoleAlvo("Gleice", false), new RoleAlvo("Rosy", false) }, 1, 4);
                     break;
                 case Tela.Fios:
-                    RoleWiresUI.Instancia.Abrir(() => Debug.Log("Fios ligados!"), () => Debug.Log("Cancelou"));
+                    RoleWiresUI.Instancia.Abrir(() => Debug.Log(RoleStrings.DemoFiosConcluidoLog), () => Debug.Log(RoleStrings.DemoFiosCancelouLog));
                     break;
                 case Tela.Compilacao:
-                    RoleCompileUI.Instancia.Abrir(() => Debug.Log("Compilou!"), () => Debug.Log("Tempo esgotado"), () => Debug.Log("Cancelou"));
+                    RoleCompileUI.Instancia.Abrir(() => Debug.Log(RoleStrings.DemoCompilacaoConcluiuLog), () => Debug.Log(RoleStrings.DemoCompilacaoTempoEsgotadoLog), () => Debug.Log(RoleStrings.DemoCompilacaoCancelouLog));
                     break;
                 case Tela.Carregando:
                     RoleLoadingUI.Instancia.Mostrar();

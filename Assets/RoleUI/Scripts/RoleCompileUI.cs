@@ -93,7 +93,7 @@ namespace RoleUI
             _painel = RoleUIKit.Painel(_conteudo.transform, "Painel", RoleTheme.Panel, 5f);
             RoleUIKit.Ancorar(_painel, C, C, new Vector2(0f, -10f), new Vector2(920f, 590f));
 
-            var et = RoleUIKit.Etiqueta(_painel, "titulo", "COMPILAÇÃO DO JOGO", RoleTheme.Paper, 34f);
+            var et = RoleUIKit.Etiqueta(_painel, "titulo", RoleStrings.CompilacaoTitulo, RoleTheme.Paper, 34f);
             et.raiz.anchorMin = et.raiz.anchorMax = TC;
             et.raiz.pivot = new Vector2(0f, .5f);
             et.raiz.anchoredPosition = new Vector2(-426f, 0f);
@@ -123,7 +123,9 @@ namespace RoleUI
 
             _msg = RoleUIKit.Texto(_painel, "msg", "", 20f, RoleTheme.Muted, RoleTheme.Body, TextAlignmentOptions.Center);
             RoleUIKit.Ancorar(_msg.rectTransform, new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0f, 80f), new Vector2(860f, 32f));
-            var dicas = RoleUIKit.Dicas(_painel, "dicas", RoleTheme.Muted, false, "1 a 5|escolhe a cor", "Esc|cancela");
+            var dicas = RoleUIKit.Dicas(_painel, "dicas", RoleTheme.Muted, false,
+                RoleStrings.CompilacaoDicaEscolherTecla + "|" + RoleStrings.CompilacaoDicaEscolherAcao,
+                RoleStrings.CompilacaoDicaCancelarTecla + "|" + RoleStrings.CompilacaoDicaCancelarAcao);
             RoleUIKit.Ancorar(dicas, new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0f, 26f), Vector2.zero);
         }
 
@@ -132,8 +134,8 @@ namespace RoleUI
             _etapa++;
             _tempo = tempoPorEtapa;
             _ultimoSegundoExibido = -1;
-            _etapaTxt.text = "ETAPA " + _etapa + " DE " + etapas;
-            _msg.text = "Complete o padrão com a cor que falta.";
+            _etapaTxt.text = string.Format(RoleStrings.CompilacaoEtapaFormato, _etapa, etapas);
+            _msg.text = RoleStrings.CompilacaoInstrucao;
 
             int periodo = Mathf.Min(2 + _etapa, 5);
             var ordem = Embaralhada();
@@ -183,7 +185,7 @@ namespace RoleUI
             if (oculta)
             {
                 _celulaOculta = fundo;
-                var q = RoleUIKit.Texto(fundo.transform, "interrogacao", "?", 60f, RoleTheme.Paper, RoleTheme.Marker, TextAlignmentOptions.Center);
+                var q = RoleUIKit.Texto(fundo.transform, "interrogacao", RoleStrings.CompilacaoInterrogacao, 60f, RoleTheme.Paper, RoleTheme.Marker, TextAlignmentOptions.Center);
                 RoleUIKit.Esticar(q.rectTransform);
             }
             else RoleUIKit.Simbolo(fundo.transform, cor, RoleTheme.Ink, 36f);
@@ -220,13 +222,13 @@ namespace RoleUI
                 RoleUIKit.LimparFilhos(_celulaOculta.transform);
                 _celulaOculta.color = Cores[_resposta];
                 RoleUIKit.Simbolo(_celulaOculta.transform, _resposta, RoleTheme.Ink, 36f);
-                _msg.text = "Certo!";
+                _msg.text = RoleStrings.CompilacaoCerto;
                 StartCoroutine(Acertou());
             }
             else
             {
                 _tempo = Mathf.Max(0f, _tempo - penalidade);
-                _msg.text = "Cor errada! -" + Mathf.RoundToInt(penalidade) + "s";
+                _msg.text = string.Format(RoleStrings.CompilacaoErradoFormato, Mathf.RoundToInt(penalidade));
                 StartCoroutine(Tremer());
             }
         }
@@ -275,7 +277,7 @@ namespace RoleUI
         {
             if (_resolvido) yield break;
             _encerrando = true;
-            _msg.text = "Tempo esgotado!";
+            _msg.text = RoleStrings.CompilacaoTempoEsgotado;
             yield return new WaitForSecondsRealtime(.9f);
             if (_resolvido) yield break;
             _resolvido = true;
@@ -305,7 +307,7 @@ namespace RoleUI
             if (seg != _ultimoSegundoExibido)
             {
                 _ultimoSegundoExibido = seg;
-                _tempoTxt.SetText("TEMPO {0}s", seg);
+                _tempoTxt.SetText(RoleStrings.CompilacaoTempoFormato, seg);
             }
             _barra.anchorMax = new Vector2(p, 1f);
             bool folga = p > .33f;

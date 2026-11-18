@@ -88,15 +88,15 @@ namespace RoleUI
             _painel = RoleUIKit.Painel(_conteudo.transform, "Painel", RoleTheme.Panel, 5f);
             RoleUIKit.Ancorar(_painel, C, C, new Vector2(0f, -10f), new Vector2(920f, 530f));
 
-            var et = RoleUIKit.Etiqueta(_painel, "titulo", "LIGUE OS 3 FIOS", RoleTheme.Paper, 34f);
+            var et = RoleUIKit.Etiqueta(_painel, "titulo", RoleStrings.FiosTitulo, RoleTheme.Paper, 34f);
             et.raiz.anchorMin = et.raiz.anchorMax = TL;
             et.raiz.pivot = new Vector2(0f, .5f);
             et.raiz.anchoredPosition = new Vector2(34f, 0f);
             et.raiz.localRotation = Quaternion.Euler(0f, 0f, 2f);
 
-            var fio = RoleUIKit.Texto(_painel, "h_fio", "FIO", 30f, RoleTheme.Paper, RoleTheme.Marker);
+            var fio = RoleUIKit.Texto(_painel, "h_fio", RoleStrings.FiosCabecalhoFio, 30f, RoleTheme.Paper, RoleTheme.Marker);
             RoleUIKit.Ancorar(fio.rectTransform, TL, TL, new Vector2(60f, -50f), new Vector2(200f, 44f));
-            var tom = RoleUIKit.Texto(_painel, "h_tomada", "TOMADA", 30f, RoleTheme.Paper, RoleTheme.Marker, TextAlignmentOptions.Right);
+            var tom = RoleUIKit.Texto(_painel, "h_tomada", RoleStrings.FiosCabecalhoTomada, 30f, RoleTheme.Paper, RoleTheme.Marker, TextAlignmentOptions.Right);
             RoleUIKit.Ancorar(tom.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-110f, -50f), new Vector2(240f, 44f));
 
             _area = RoleUIKit.Rect("area", _painel);
@@ -147,9 +147,12 @@ namespace RoleUI
             seta.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -90f);
             _seta = seta.rectTransform;
 
-            _msg = RoleUIKit.Texto(_painel, "msg", "Escolha o fio e a tomada da mesma cor e símbolo.", 18f, RoleTheme.Muted, RoleTheme.Body, TextAlignmentOptions.Center);
+            _msg = RoleUIKit.Texto(_painel, "msg", RoleStrings.FiosInstrucaoInicial, 18f, RoleTheme.Muted, RoleTheme.Body, TextAlignmentOptions.Center);
             RoleUIKit.Ancorar(_msg.rectTransform, new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0f, 78f), new Vector2(860f, 30f));
-            var dicas = RoleUIKit.Dicas(_painel, "dicas", RoleTheme.Muted, false, "A D|escolhe o fio", "1 2 3|liga à tomada", "Esc|cancela");
+            var dicas = RoleUIKit.Dicas(_painel, "dicas", RoleTheme.Muted, false,
+                RoleStrings.FiosDicaEscolherTecla + "|" + RoleStrings.FiosDicaEscolherAcao,
+                RoleStrings.FiosDicaLigarTecla + "|" + RoleStrings.FiosDicaLigarAcao,
+                RoleStrings.FiosDicaCancelarTecla + "|" + RoleStrings.FiosDicaCancelarAcao);
             RoleUIKit.Ancorar(dicas, new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0f, 26f), Vector2.zero);
 
             _sel = 0;
@@ -220,7 +223,7 @@ namespace RoleUI
             if (tomada < 0 || tomada > 2) return;
             if (_corDaTomada[tomada] != _sel)
             {
-                _msg.text = "Essa tomada não combina com o fio.";
+                _msg.text = RoleStrings.FiosTomadaIncorreta;
                 StartCoroutine(Tremer());
                 return;
             }
@@ -231,13 +234,13 @@ namespace RoleUI
             Segmento(_fioCor[_sel], a, b, 9f);
             if (TodosLigados())
             {
-                _msg.text = "Tudo ligado!";
+                _msg.text = RoleStrings.FiosConcluido;
                 Marcar();
                 StartCoroutine(Concluir());
             }
             else
             {
-                _msg.text = "Boa! Falta ligar o resto.";
+                _msg.text = RoleStrings.FiosAcertoParcial;
                 Mover(1);
             }
         }

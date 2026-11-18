@@ -53,7 +53,7 @@ namespace RoleUI
             var fit = p.gameObject.AddComponent<ContentSizeFitter>();
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            var et = RoleUIKit.Etiqueta(p, "etiqueta", "JORNADA", RoleTheme.Green, 26f);
+            var et = RoleUIKit.Etiqueta(p, "etiqueta", RoleStrings.JornadaTitulo, RoleTheme.Green, 26f);
             et.raiz.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             et.raiz.anchorMin = et.raiz.anchorMax = new Vector2(0f, 1f);
             et.raiz.pivot = new Vector2(0f, .5f);
@@ -91,7 +91,7 @@ namespace RoleUI
 
             RoleUIKit.LimparFilhos(_segmentos);
             for (int i = 0; i < total; i++) Segmento(i < concluidas);
-            _progresso.text = concluidas + " de " + total + " missões concluídas";
+            _progresso.text = string.Format(RoleStrings.JornadaProgressoFormato, concluidas, total);
 
             _cartao.SetActive(true);
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_cartao.transform);
