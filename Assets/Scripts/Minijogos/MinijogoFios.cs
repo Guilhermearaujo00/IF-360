@@ -30,6 +30,10 @@ public class MinijogoFios : MonoBehaviour
     [Tooltip("Pontos concedidos ao concluir o minijogo.")]
     [SerializeField] private int premioPontos = 100;
 
+    [Header("RoleUI")]
+    [Tooltip("Quando ativo, usa a apresentação visual do kit RoleUI (integração em fases).")]
+    [SerializeField] private bool usarRoleUI;
+
     private static readonly Color[] Cores =
     {
         new Color(0.85f, 0.22f, 0.22f), // vermelho

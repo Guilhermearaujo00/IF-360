@@ -25,6 +25,10 @@ namespace IF360
         [Tooltip("Raiz do card. Se vazio, usa o próprio GameObject.")]
         [SerializeField] private GameObject painel;
 
+        [Header("RoleUI")]
+        [Tooltip("Quando ativo, usa a apresentação visual do kit RoleUI (integração em fases).")]
+        [SerializeField] private bool usarRoleUI;
+
         private void OnEnable()
         {
             QuestManager.MissaoIniciada += AoMissaoIniciada;

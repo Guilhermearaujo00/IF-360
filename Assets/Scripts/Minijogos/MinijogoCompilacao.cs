@@ -41,6 +41,10 @@ public class MinijogoCompilacao : MonoBehaviour
     [Tooltip("Pontos concedidos ao concluir os 3 estágios.")]
     [SerializeField] private int premioPontos = 150;
 
+    [Header("RoleUI")]
+    [Tooltip("Quando ativo, usa a apresentação visual do kit RoleUI (integração em fases).")]
+    [SerializeField] private bool usarRoleUI;
+
     // 6 cores distintas para os padrões e as alternativas.
     private static readonly Color[] Paleta =
     {

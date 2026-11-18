@@ -14,6 +14,10 @@ using UnityEngine;
 /// </summary>
 public class DialogueUI : MonoBehaviour
 {
+    [Header("RoleUI")]
+    [Tooltip("Quando ativo, usa a apresentação visual do kit RoleUI (integração em fases).")]
+    [SerializeField] private bool usarRoleUI;
+
     [Header("Caixa")]
     [Tooltip("Raiz da caixa de diálogo (ativa/desativa com Mostrar/Esconder).")]
     [SerializeField] private GameObject caixa;

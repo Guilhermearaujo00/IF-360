@@ -13,6 +13,10 @@ public class TelaCarregamento : MonoBehaviour
 {
     public static TelaCarregamento Instancia { get; private set; }
 
+    [Header("RoleUI")]
+    [Tooltip("Quando ativo, usa a apresentação visual do kit RoleUI (integração em fases).")]
+    [SerializeField] private bool usarRoleUI;
+
     private GameObject painel;
     private TMP_Text textoStatus;
     private TMP_Text textoProgresso;

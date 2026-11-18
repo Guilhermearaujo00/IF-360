@@ -30,6 +30,10 @@ public abstract class MenuBase : MonoBehaviour
     [SerializeField] protected float espacamento = 60f;
     [SerializeField] protected float inicioY = 80f;
 
+    [Header("RoleUI")]
+    [Tooltip("Quando ativo, usa a apresentação visual do kit RoleUI (integração em fases).")]
+    [SerializeField] protected bool usarRoleUI;
+
     protected readonly List<ItemMenu> itens = new List<ItemMenu>();
     protected int indiceSelecionado;
     protected bool ativo;
