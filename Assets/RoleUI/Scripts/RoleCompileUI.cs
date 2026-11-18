@@ -1,0 +1,295 @@
+using System.Collections;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace RoleUI
+{
+    /// <summary>
+    /// Minijogo "Compilação do Jogo": complete o padrão com a cor que falta, em etapas e contra o relógio.
+    /// Teclas 1 a 5 escolhem a cor. Cada cor tem também um símbolo, para quem não distingue as cores.
+    /// </summary>
+    public class RoleCompileUI : MonoBehaviour
+    {
+        public static bool Ativo { get; private set; }
+
+        static RoleCompileUI _instancia;
+        public static RoleCompileUI Instancia
+        {
+            get
+            {
+                if (_instancia == null)
+                {
+                    var canvas = RoleUIKit.CriarCanvas("RoleCompileUI", 110);
+                    _instancia = canvas.gameObject.AddComponent<RoleCompileUI>();
+                    _instancia._raiz = canvas.transform;
+                    canvas.gameObject.SetActive(false);
+                    DontDestroyOnLoad(canvas.gameObject);
+                }
+                return _instancia;
+            }
+        }
+
+        public bool lerTeclado = true;
+        public int etapas = 3;
+        public float tempoPorEtapa = 30f;
+        public float penalidade = 3f;
+
+        static readonly Color[] Cores = { RoleTheme.Red, RoleTheme.Green, RoleTheme.Yellow, RoleTheme.Paper, RoleTheme.Blue };
+        static readonly Vector2 TC = new Vector2(.5f, 1f);
+        static readonly Vector2 C = new Vector2(.5f, .5f);
+
+        System.Action _aoConcluir, _aoFalhar, _aoCancelar;
+        Transform _raiz;
+        GameObject _conteudo;
+        RectTransform _painel, _linhaPadrao, _linhaOpcoes, _barra;
+        Image _barraMiolo, _celulaOculta;
+        TextMeshProUGUI _etapaTxt, _tempoTxt, _msg;
+        readonly int[] _opcoes = new int[5];
+        int[] _padrao;
+        int _etapa, _faltando, _resposta;
+        float _tempo;
+        bool _encerrando;
+
+        public void Abrir(System.Action aoConcluir, System.Action aoFalhar = null, System.Action aoCancelar = null)
+        {
+            _aoConcluir = aoConcluir;
+            _aoFalhar = aoFalhar;
+            _aoCancelar = aoCancelar;
+            gameObject.SetActive(true);
+            Ativo = true;
+            _encerrando = false;
+            _etapa = 0;
+            Montar();
+            ProximaEtapa();
+        }
+
+        public void Fechar()
+        {
+            Ativo = false;
+            gameObject.SetActive(false);
+        }
+
+        void Montar()
+        {
+            if (_conteudo != null) Destroy(_conteudo);
+            _conteudo = RoleUIKit.Rect("conteudo", _raiz).gameObject;
+            RoleUIKit.Esticar((RectTransform)_conteudo.transform);
+
+            var veu = RoleUIKit.Caixa(_conteudo.transform, "veu", new Color(0f, 0f, 0f, .6f));
+            RoleUIKit.Esticar(veu.rectTransform);
+            veu.raycastTarget = true;
+
+            _painel = RoleUIKit.Painel(_conteudo.transform, "Painel", RoleTheme.Panel, 5f);
+            RoleUIKit.Ancorar(_painel, C, C, new Vector2(0f, -10f), new Vector2(920f, 590f));
+
+            var et = RoleUIKit.Etiqueta(_painel, "titulo", "COMPILAÇÃO DO JOGO", RoleTheme.Paper, 34f);
+            et.raiz.anchorMin = et.raiz.anchorMax = TC;
+            et.raiz.pivot = new Vector2(0f, .5f);
+            et.raiz.anchoredPosition = new Vector2(-426f, 0f);
+            et.raiz.localRotation = Quaternion.Euler(0f, 0f, 2f);
+
+            _etapaTxt = RoleUIKit.Texto(_painel, "etapa", "", 22f, RoleTheme.Paper, RoleTheme.Body, TextAlignmentOptions.Center);
+            RoleUIKit.Ancorar(_etapaTxt.rectTransform, TC, TC, new Vector2(0f, -52f), new Vector2(400f, 30f));
+            _tempoTxt = RoleUIKit.Texto(_painel, "tempo", "", 24f, RoleTheme.Yellow, RoleTheme.Body, TextAlignmentOptions.Center);
+            _tempoTxt.fontStyle = FontStyles.Bold;
+            RoleUIKit.Ancorar(_tempoTxt.rectTransform, TC, TC, new Vector2(0f, -86f), new Vector2(400f, 32f));
+
+            var trilho = RoleUIKit.Caixa(_painel, "trilho", RoleTheme.Ink);
+            RoleUIKit.Ancorar(trilho.rectTransform, TC, TC, new Vector2(0f, -134f), new Vector2(640f, 26f));
+            var miolo = RoleUIKit.Caixa(trilho.transform, "miolo", RoleTheme.Dark);
+            RoleUIKit.Esticar(miolo.rectTransform, 4f, 4f, 4f, 4f);
+            _barraMiolo = RoleUIKit.Caixa(miolo.transform, "preenchimento", RoleTheme.Green);
+            _barra = _barraMiolo.rectTransform;
+            RoleUIKit.Esticar(_barra);
+
+            _linhaPadrao = RoleUIKit.Rect("padrao", _painel);
+            RoleUIKit.Ancorar(_linhaPadrao, TC, TC, new Vector2(0f, -186f), new Vector2(860f, 96f));
+            RoleUIKit.ConfigurarH(_linhaPadrao.gameObject.AddComponent<HorizontalLayoutGroup>(), 12f, TextAnchor.MiddleCenter);
+
+            _linhaOpcoes = RoleUIKit.Rect("opcoes", _painel);
+            RoleUIKit.Ancorar(_linhaOpcoes, TC, TC, new Vector2(0f, -324f), new Vector2(860f, 150f));
+            RoleUIKit.ConfigurarH(_linhaOpcoes.gameObject.AddComponent<HorizontalLayoutGroup>(), 22f, TextAnchor.UpperCenter);
+
+            _msg = RoleUIKit.Texto(_painel, "msg", "", 20f, RoleTheme.Muted, RoleTheme.Body, TextAlignmentOptions.Center);
+            RoleUIKit.Ancorar(_msg.rectTransform, new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0f, 80f), new Vector2(860f, 32f));
+            var dicas = RoleUIKit.Dicas(_painel, "dicas", RoleTheme.Muted, false, "1 a 5|escolhe a cor", "Esc|cancela");
+            RoleUIKit.Ancorar(dicas, new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0f, 26f), Vector2.zero);
+        }
+
+        void ProximaEtapa()
+        {
+            _etapa++;
+            _tempo = tempoPorEtapa;
+            _etapaTxt.text = "ETAPA " + _etapa + " DE " + etapas;
+            _msg.text = "Complete o padrão com a cor que falta.";
+
+            int periodo = Mathf.Min(2 + _etapa, 5);
+            var ordem = Embaralhada();
+            _padrao = new int[periodo * 2];
+            for (int i = 0; i < _padrao.Length; i++) _padrao[i] = ordem[i % periodo];
+            _faltando = Random.Range(0, _padrao.Length);
+            _resposta = _padrao[_faltando];
+
+            RoleUIKit.LimparFilhos(_linhaPadrao);
+            for (int i = 0; i < _padrao.Length; i++) Celula(i);
+
+            var opc = Embaralhada();
+            RoleUIKit.LimparFilhos(_linhaOpcoes);
+            for (int k = 0; k < 5; k++)
+            {
+                _opcoes[k] = opc[k];
+                Opcao(k, opc[k]);
+            }
+            AtualizarTempo();
+        }
+
+        static List<int> Embaralhada()
+        {
+            var l = new List<int> { 0, 1, 2, 3, 4 };
+            for (int i = l.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                int tmp = l[i];
+                l[i] = l[j];
+                l[j] = tmp;
+            }
+            return l;
+        }
+
+        void Celula(int i)
+        {
+            bool oculta = i == _faltando;
+            int cor = _padrao[i];
+            var tinta = RoleUIKit.Caixa(_linhaPadrao, "celula", RoleTheme.Ink);
+            int n = _padrao.Length;
+            float lado = Mathf.Min(88f, (860f - 12f * (n - 1)) / n);
+            var le = tinta.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = lado;
+            le.preferredHeight = lado;
+            var fundo = RoleUIKit.Caixa(tinta.transform, "fundo", oculta ? RoleTheme.Dark : Cores[cor]);
+            RoleUIKit.Esticar(fundo.rectTransform, 4f, 4f, 4f, 4f);
+            if (oculta)
+            {
+                _celulaOculta = fundo;
+                var q = RoleUIKit.Texto(fundo.transform, "interrogacao", "?", 60f, RoleTheme.Paper, RoleTheme.Marker, TextAlignmentOptions.Center);
+                RoleUIKit.Esticar(q.rectTransform);
+            }
+            else RoleUIKit.Simbolo(fundo.transform, cor, RoleTheme.Ink, 36f);
+        }
+
+        void Opcao(int k, int cor)
+        {
+            var raiz = RoleUIKit.Rect("opcao", _linhaOpcoes);
+            RoleUIKit.ConfigurarV(raiz.gameObject.AddComponent<VerticalLayoutGroup>(), 8f, TextAnchor.UpperCenter);
+            var btn = RoleUIKit.Caixa(raiz, "botao", RoleTheme.Ink);
+            var le = btn.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = 100f;
+            le.preferredHeight = 100f;
+            var f = RoleUIKit.Caixa(btn.transform, "fundo", Cores[cor]);
+            RoleUIKit.Esticar(f.rectTransform, 4f, 4f, 4f, 4f);
+            RoleUIKit.Simbolo(f.transform, cor, RoleTheme.Ink, 42f);
+
+            var num = RoleUIKit.Caixa(raiz, "num", RoleTheme.Paper);
+            num.sprite = RoleUIKit.Forma(0);
+            var ln = num.gameObject.AddComponent<LayoutElement>();
+            ln.preferredWidth = 36f;
+            ln.preferredHeight = 36f;
+            var nt = RoleUIKit.Texto(num.transform, "n", (k + 1).ToString(), 22f, RoleTheme.Ink, RoleTheme.Body, TextAlignmentOptions.Center);
+            nt.fontStyle = FontStyles.Bold;
+            RoleUIKit.Esticar(nt.rectTransform);
+        }
+
+        /// <summary>Escolhe a opção da posição k (0 a 4). Útil se você ler o teclado por conta própria.</summary>
+        public void Escolher(int k)
+        {
+            if (_encerrando || k < 0 || k > 4) return;
+            if (_opcoes[k] == _resposta)
+            {
+                RoleUIKit.LimparFilhos(_celulaOculta.transform);
+                _celulaOculta.color = Cores[_resposta];
+                RoleUIKit.Simbolo(_celulaOculta.transform, _resposta, RoleTheme.Ink, 36f);
+                _msg.text = "Certo!";
+                StartCoroutine(Acertou());
+            }
+            else
+            {
+                _tempo = Mathf.Max(0f, _tempo - penalidade);
+                _msg.text = "Cor errada! -" + Mathf.RoundToInt(penalidade) + "s";
+                StartCoroutine(Tremer());
+            }
+        }
+
+        IEnumerator Acertou()
+        {
+            _encerrando = true;
+            yield return new WaitForSecondsRealtime(.6f);
+            if (_etapa >= etapas)
+            {
+                Fechar();
+                if (_aoConcluir != null) _aoConcluir();
+            }
+            else
+            {
+                _encerrando = false;
+                ProximaEtapa();
+            }
+        }
+
+        IEnumerator Falhou()
+        {
+            _encerrando = true;
+            _msg.text = "Tempo esgotado!";
+            yield return new WaitForSecondsRealtime(.9f);
+            Fechar();
+            if (_aoFalhar != null) _aoFalhar();
+        }
+
+        IEnumerator Tremer()
+        {
+            var basePos = new Vector2(0f, -10f);
+            float t = 0f;
+            while (t < .25f)
+            {
+                t += Time.unscaledDeltaTime;
+                _painel.anchoredPosition = basePos + Random.insideUnitCircle * 8f;
+                yield return null;
+            }
+            _painel.anchoredPosition = basePos;
+        }
+
+        void AtualizarTempo()
+        {
+            float p = Mathf.Clamp01(_tempo / tempoPorEtapa);
+            _tempoTxt.text = "TEMPO " + Mathf.CeilToInt(_tempo) + "s";
+            _barra.anchorMax = new Vector2(p, 1f);
+            bool folga = p > .33f;
+            _barraMiolo.color = folga ? RoleTheme.Green : RoleTheme.Red;
+            _tempoTxt.color = folga ? RoleTheme.Yellow : RoleTheme.Red;
+        }
+
+        void Update()
+        {
+            if (!Ativo || _encerrando || _painel == null) return;
+            _tempo -= Time.unscaledDeltaTime;
+            if (_tempo <= 0f)
+            {
+                _tempo = 0f;
+                AtualizarTempo();
+                StartCoroutine(Falhou());
+                return;
+            }
+            AtualizarTempo();
+            if (!lerTeclado) return;
+            for (int n = 1; n <= 5; n++) if (RoleInput.Numero(n)) Escolher(n - 1);
+            if (RoleInput.Cancelar())
+            {
+                Fechar();
+                if (_aoCancelar != null) _aoCancelar();
+            }
+        }
+
+        void OnDestroy() { Ativo = false; }
+    }
+}
