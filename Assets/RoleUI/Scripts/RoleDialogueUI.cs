@@ -86,6 +86,7 @@ namespace RoleUI
             _completo = caracteresPorSegundo <= 0f;
             _texto.maxVisibleCharacters = _completo ? 99999 : 0;
             if (!_completo) _rotina = StartCoroutine(Digitar(caracteresPorSegundo));
+            RoleUIEvents.DispararAbrir();
         }
 
         /// <summary>Chame ao apertar E. Retorna true se a fala já estava completa e na última página (vá para a próxima).</summary>
@@ -120,6 +121,7 @@ namespace RoleUI
             }
             if (_caixa != null) _caixa.SetActive(false);
             Ativo = false;
+            RoleUIEvents.DispararFechar();
         }
 
         static string Destacar(string t)
@@ -133,6 +135,7 @@ namespace RoleUI
             for (int i = 0; i <= total; i++)
             {
                 _texto.maxVisibleCharacters = i;
+                RoleUIEvents.DispararDigitar();
                 yield return new WaitForSecondsRealtime(1f / cps);
             }
             _completo = true;

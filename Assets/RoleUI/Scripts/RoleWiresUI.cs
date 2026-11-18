@@ -65,6 +65,7 @@ namespace RoleUI
             Ativo = true;
             _encerrando = false;
             Montar();
+            RoleUIEvents.DispararAbrir();
         }
 
         public void Fechar()
@@ -72,6 +73,7 @@ namespace RoleUI
             if (!Ativo && !gameObject.activeSelf) return;
             Ativo = false;
             gameObject.SetActive(false);
+            RoleUIEvents.DispararFechar();
         }
 
         void Montar()
@@ -208,12 +210,14 @@ namespace RoleUI
             if (!Ativo || _encerrando || _resolvido) return;
             if (dir == 0) dir = 1;
             dir = dir > 0 ? 1 : -1;
+            int anterior = _sel;
             for (int k = 0; k < 3; k++)
             {
                 _sel = (_sel + dir + 3) % 3;
                 if (!_ligado[_sel]) break;
             }
             Marcar();
+            if (anterior != _sel) RoleUIEvents.DispararNavegar();
         }
 
         /// <summary>Liga o fio selecionado à tomada informada (0 a 2).</summary>
@@ -224,10 +228,12 @@ namespace RoleUI
             if (_corDaTomada[tomada] != _sel)
             {
                 _msg.text = RoleStrings.FiosTomadaIncorreta;
+                RoleUIEvents.DispararErrar();
                 StartCoroutine(Tremer());
                 return;
             }
             _ligado[_sel] = true;
+            RoleUIEvents.DispararAcertar();
             var a = new Vector2(84f + 44f, -(50f + 100f * _sel));
             var b = new Vector2(720f - 44f, -(50f + 100f * tomada));
             Segmento(_fioTinta[_sel], a, b, 18f);
@@ -264,6 +270,7 @@ namespace RoleUI
         {
             if (!Ativo || _resolvido) return;
             _resolvido = true;
+            RoleUIEvents.DispararCancelar();
             Fechar();
             var cb = _aoCancelar;
             _aoCancelar = null;

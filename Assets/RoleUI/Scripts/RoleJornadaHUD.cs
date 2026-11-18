@@ -93,13 +93,17 @@ namespace RoleUI
             for (int i = 0; i < total; i++) Segmento(i < concluidas);
             _progresso.text = string.Format(RoleStrings.JornadaProgressoFormato, concluidas, total);
 
+            bool estavaAtivo = _cartao != null && _cartao.activeSelf;
             _cartao.SetActive(true);
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_cartao.transform);
+            if (!estavaAtivo) RoleUIEvents.DispararAbrir();
         }
 
         public void Esconder()
         {
-            if (_cartao != null) _cartao.SetActive(false);
+            if (_cartao == null || !_cartao.activeSelf) return;
+            _cartao.SetActive(false);
+            RoleUIEvents.DispararFechar();
         }
 
         void OnDisable() { }

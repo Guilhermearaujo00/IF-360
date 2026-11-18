@@ -177,6 +177,7 @@ namespace RoleUI
             _sel = PrimeiroHabilitado(0, 1);
             if (_sel < 0) _sel = 0;
             Atualizar();
+            RoleUIEvents.DispararAbrir();
         }
 
         public void Fechar()
@@ -184,6 +185,7 @@ namespace RoleUI
             if (!Ativo && !gameObject.activeSelf) return;
             Ativo = false;
             gameObject.SetActive(false);
+            RoleUIEvents.DispararFechar();
         }
 
         /// <summary>Habilita ou desabilita um item do menu.</summary>
@@ -210,8 +212,10 @@ namespace RoleUI
                 if (prox < 0) prox = PrimeiroHabilitado(i, -1);
                 if (prox >= 0) i = prox;
             }
+            int anterior = _sel;
             _sel = i;
             Atualizar();
+            if (anterior != _sel) RoleUIEvents.DispararNavegar();
         }
 
         int PrimeiroHabilitado(int inicio, int direcao)
@@ -257,6 +261,7 @@ namespace RoleUI
             if (_sel < 0 || _sel >= _itens.Length) return;
             if (!_habilitado[_sel]) return;
             _resolvido = true;
+            RoleUIEvents.DispararConfirmar();
             aoEscolher(_sel);
         }
 
@@ -265,6 +270,7 @@ namespace RoleUI
         {
             if (_resolvido || aoCancelar == null) return;
             _resolvido = true;
+            RoleUIEvents.DispararCancelar();
             aoCancelar();
         }
 

@@ -109,6 +109,7 @@ namespace RoleUI
             gameObject.SetActive(true);
             Ativo = true;
             Aplicar();
+            RoleUIEvents.DispararAbrir();
         }
 
         public void Definir(float progresso01) { _alvo = Mathf.Clamp01(progresso01); }
@@ -118,6 +119,7 @@ namespace RoleUI
             if (!Ativo && !gameObject.activeSelf) return;
             Ativo = false;
             gameObject.SetActive(false);
+            RoleUIEvents.DispararFechar();
         }
 
         /// <summary>Troca de cena mostrando a barra. Chame a partir de qualquer lugar.</summary>

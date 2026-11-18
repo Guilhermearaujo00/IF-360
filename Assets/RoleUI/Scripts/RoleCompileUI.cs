@@ -71,6 +71,7 @@ namespace RoleUI
             _etapa = 0;
             Montar();
             ProximaEtapa();
+            RoleUIEvents.DispararAbrir();
         }
 
         public void Fechar()
@@ -78,6 +79,7 @@ namespace RoleUI
             if (!Ativo && !gameObject.activeSelf) return;
             Ativo = false;
             gameObject.SetActive(false);
+            RoleUIEvents.DispararFechar();
         }
 
         void Montar()
@@ -223,12 +225,14 @@ namespace RoleUI
                 _celulaOculta.color = Cores[_resposta];
                 RoleUIKit.Simbolo(_celulaOculta.transform, _resposta, RoleTheme.Ink, 36f);
                 _msg.text = RoleStrings.CompilacaoCerto;
+                RoleUIEvents.DispararAcertar();
                 StartCoroutine(Acertou());
             }
             else
             {
                 _tempo = Mathf.Max(0f, _tempo - penalidade);
                 _msg.text = string.Format(RoleStrings.CompilacaoErradoFormato, Mathf.RoundToInt(penalidade));
+                RoleUIEvents.DispararErrar();
                 StartCoroutine(Tremer());
             }
         }
@@ -247,6 +251,7 @@ namespace RoleUI
         {
             if (!Ativo || _resolvido) return;
             _resolvido = true;
+            RoleUIEvents.DispararCancelar();
             Fechar();
             var cb = _aoCancelar;
             _aoCancelar = null;
@@ -278,6 +283,7 @@ namespace RoleUI
             if (_resolvido) yield break;
             _encerrando = true;
             _msg.text = RoleStrings.CompilacaoTempoEsgotado;
+            RoleUIEvents.DispararErrar();
             yield return new WaitForSecondsRealtime(.9f);
             if (_resolvido) yield break;
             _resolvido = true;
