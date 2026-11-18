@@ -30,8 +30,10 @@ namespace RoleUI
         Image[] _fundo;
         GameObject[] _vermelho, _verde, _marcador;
         TextMeshProUGUI[] _rotulo;
+        TextMeshProUGUI[] _valor;
         int _sel;
         bool _resolvido;
+        bool _ativoInstancia;
 
         /// <summary>Cria o menu (começa fechado). Se não passar logo, tenta Resources/RoleUI/logo e, sem ele, usa o título em texto.</summary>
         public static RoleMenuUI Criar(string[] itens, System.Action<int> aoEscolher, Sprite logo = null)
@@ -102,6 +104,7 @@ namespace RoleUI
             _verde = new GameObject[n];
             _marcador = new GameObject[n];
             _rotulo = new TextMeshProUGUI[n];
+            _valor = new TextMeshProUGUI[n];
             for (int i = 0; i < n; i++)
             {
                 _habilitado[i] = true;
@@ -119,8 +122,15 @@ namespace RoleUI
                 _marcador[i] = m.gameObject;
 
                 var r = RoleUIKit.Texto(item, "rotulo", _itens[i], 28f, RoleTheme.Paper, RoleTheme.Body, TextAlignmentOptions.MidlineLeft);
-                RoleUIKit.Esticar(r.rectTransform, 56f, 0f, 12f, 0f);
+                RoleUIKit.Esticar(r.rectTransform, 56f, 220f, 12f, 0f);
                 _rotulo[i] = r;
+
+                var val = RoleUIKit.Texto(item, "valor", string.Empty, 24f, RoleTheme.Paper, RoleTheme.Body, TextAlignmentOptions.MidlineRight);
+                RoleUIKit.Ancorar(val.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-18f, 0f), new Vector2(200f, 0f));
+                val.rectTransform.offsetMin = new Vector2(val.rectTransform.offsetMin.x, 0f);
+                val.rectTransform.offsetMax = new Vector2(-18f, 0f);
+                val.raycastTarget = false;
+                _valor[i] = val;
 
                 ConfigurarMouse(item.gameObject, i);
             }
@@ -147,7 +157,7 @@ namespace RoleUI
 
         void AoPassarMouse(int indice)
         {
-            if (!Ativo || _resolvido) return;
+            if (!_ativoInstancia || _resolvido) return;
             if (indice < 0 || indice >= _itens.Length) return;
             if (!_habilitado[indice]) return;
             Selecionar(indice);
@@ -155,7 +165,7 @@ namespace RoleUI
 
         void AoClicarMouse(int indice)
         {
-            if (!Ativo || _resolvido) return;
+            if (!_ativoInstancia || _resolvido) return;
             if (indice < 0 || indice >= _itens.Length) return;
             if (!_habilitado[indice]) return;
             Selecionar(indice);
@@ -173,6 +183,7 @@ namespace RoleUI
         {
             _resolvido = false;
             gameObject.SetActive(true);
+            _ativoInstancia = true;
             Ativo = true;
             _sel = PrimeiroHabilitado(0, 1);
             if (_sel < 0) _sel = 0;
@@ -182,10 +193,12 @@ namespace RoleUI
 
         public void Fechar()
         {
-            if (!Ativo && !gameObject.activeSelf) return;
-            Ativo = false;
+            if (!_ativoInstancia && !gameObject.activeSelf) return;
+            bool estavaAtivo = _ativoInstancia;
+            _ativoInstancia = false;
+            if (Ativo) Ativo = false;
             gameObject.SetActive(false);
-            RoleUIEvents.DispararFechar();
+            if (estavaAtivo) RoleUIEvents.DispararFechar();
         }
 
         /// <summary>Habilita ou desabilita um item do menu.</summary>
@@ -199,6 +212,50 @@ namespace RoleUI
                 if (prox < 0) prox = PrimeiroHabilitado(indice - 1, -1);
                 if (prox >= 0) _sel = prox;
             }
+            Atualizar();
+        }
+
+        /// <summary>Atualiza o rótulo de um item.</summary>
+        public void DefinirRotulo(int indice, string texto)
+        {
+            if (_itens == null || indice < 0 || indice >= _itens.Length) return;
+            _itens[indice] = texto ?? string.Empty;
+            if (_rotulo != null && indice < _rotulo.Length && _rotulo[indice] != null)
+                _rotulo[indice].text = _itens[indice];
+        }
+
+        /// <summary>Atualiza o valor exibido de um item.</summary>
+        public void DefinirValor(int indice, string texto)
+        {
+            if (_valor == null || indice < 0 || indice >= _valor.Length) return;
+            if (_valor[indice] != null) _valor[indice].text = texto ?? string.Empty;
+        }
+
+        /// <summary>Permite marcar a instância como resolvida (evita reprocessar input/callbacks).</summary>
+        public void DefinirResolvido(bool resolvido)
+        {
+            _resolvido = resolvido;
+        }
+
+        /// <summary>Índice do item atualmente selecionado.</summary>
+        public int IndiceSelecionado => _sel;
+
+        /// <summary>Indica se esta instância está ativa.</summary>
+        public bool EstaAtivo => _ativoInstancia;
+
+        /// <summary>Oculta temporariamente sem disparar evento de fechar (uso em submenus).</summary>
+        public void SuspenderInteracao()
+        {
+            _ativoInstancia = false;
+            if (gameObject.activeSelf) gameObject.SetActive(false);
+        }
+
+        /// <summary>Reexibe após suspensão temporária.</summary>
+        public void RetomarInteracao()
+        {
+            _resolvido = false;
+            gameObject.SetActive(true);
+            _ativoInstancia = true;
             Atualizar();
         }
 
@@ -241,6 +298,8 @@ namespace RoleUI
                 _fundo[i].color = !hab ? new Color(0.12f, 0.12f, 0.12f, 1f) : (sel ? RoleTheme.Paper : RoleTheme.Dark);
                 _rotulo[i].color = !hab ? new Color(RoleTheme.Muted.r, RoleTheme.Muted.g, RoleTheme.Muted.b, 0.45f) : (sel ? RoleTheme.Ink : RoleTheme.Paper);
                 _rotulo[i].fontStyle = sel ? FontStyles.Bold : FontStyles.Normal;
+                if (_valor != null && i < _valor.Length && _valor[i] != null)
+                    _valor[i].color = !hab ? new Color(RoleTheme.Muted.r, RoleTheme.Muted.g, RoleTheme.Muted.b, 0.45f) : (sel ? RoleTheme.Ink : RoleTheme.Paper);
                 _vermelho[i].SetActive(sel);
                 _verde[i].SetActive(sel);
                 _marcador[i].SetActive(sel);
@@ -276,7 +335,7 @@ namespace RoleUI
 
         void Update()
         {
-            if (!Ativo || !lerTeclado || _resolvido) return;
+            if (!_ativoInstancia || !lerTeclado || _resolvido) return;
             if (RoleInput.Cima()) Mover(-1);
             else if (RoleInput.Baixo()) Mover(1);
             else if (RoleInput.Confirmar()) Confirmar();
@@ -291,8 +350,16 @@ namespace RoleUI
             return prox >= 0 ? prox : _sel;
         }
 
-        void OnDisable() { Ativo = false; }
+        void OnDisable()
+        {
+            if (_ativoInstancia) _ativoInstancia = false;
+            if (Ativo) Ativo = false;
+        }
 
-        void OnDestroy() { Ativo = false; }
+        void OnDestroy()
+        {
+            if (_ativoInstancia) _ativoInstancia = false;
+            if (Ativo) Ativo = false;
+        }
     }
 }

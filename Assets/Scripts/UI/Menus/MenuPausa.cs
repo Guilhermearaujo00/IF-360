@@ -97,7 +97,7 @@ public class MenuPausa : MenuBase
         }
         subMenuAberto = true;
         this.ativo = false; // Desativa navegação deste menu
-        painel.SetActive(false);
+        OcultarParaSubmenu();
         telaConfig.Abrir();
     }
 
@@ -110,7 +110,7 @@ public class MenuPausa : MenuBase
         }
         subMenuAberto = true;
         this.ativo = false;
-        painel.SetActive(false);
+        OcultarParaSubmenu();
         telaInventario.Abrir();
     }
 
@@ -118,7 +118,7 @@ public class MenuPausa : MenuBase
     {
         subMenuAberto = false;
         this.ativo = true;
-        if (painel != null) painel.SetActive(true);
+        RestaurarDeSubmenu();
     }
 
     private void VoltarMenuPrincipal()

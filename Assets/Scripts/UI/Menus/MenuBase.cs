@@ -6,6 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using RoleUI;
 
 /// <summary>
 /// Classe base para todos os menus do jogo.
@@ -50,6 +51,7 @@ public abstract class MenuBase : MonoBehaviour
     protected TMP_Text textoTitulo;
     protected TMP_Text textoAviso;
     protected Canvas canvas;
+    protected RoleMenuUI roleMenuUI;
 
     public bool Ativo => ativo;
 
@@ -105,7 +107,11 @@ public abstract class MenuBase : MonoBehaviour
         acaoDireita.performed += _ => AoAjustar(1);
 
         acaoCancelar = CriarAcao("MenuCancelar", "<Keyboard>/escape");
-        acaoCancelar.performed += _ => TratarCancelar();
+        acaoCancelar.performed += _ =>
+        {
+            if (usarRoleUI && ativo) return;
+            TratarCancelar();
+        };
 
         acaoCima.Enable();
         acaoBaixo.Enable();
@@ -125,6 +131,7 @@ public abstract class MenuBase : MonoBehaviour
     private void AoNavegar(int direcao)
     {
         if (!ativo) return;
+        if (usarRoleUI) return;
         RegistrarDiagnosticoInput();
         MoverSelecao(direcao);
     }
@@ -132,6 +139,7 @@ public abstract class MenuBase : MonoBehaviour
     private void AoConfirmar()
     {
         if (!ativo) return;
+        if (usarRoleUI) return;
         RegistrarDiagnosticoInput();
         ExecutarAcao();
     }
@@ -139,6 +147,7 @@ public abstract class MenuBase : MonoBehaviour
     private void AoAjustar(int direcao)
     {
         if (!ativo) return;
+        if (usarRoleUI) return;
         RegistrarDiagnosticoInput();
         if (direcao < 0) ExecutarEsquerda();
         else ExecutarDireita();
@@ -172,32 +181,71 @@ public abstract class MenuBase : MonoBehaviour
     {
         if (itens.Count == 0) return;
         indiceSelecionado = (indiceSelecionado + direcao + itens.Count) % itens.Count;
-        AtualizarVisualSelecao();
+        if (usarRoleUI)
+        {
+            if (roleMenuUI != null) roleMenuUI.Selecionar(indiceSelecionado);
+        }
+        else
+        {
+            AtualizarVisualSelecao();
+        }
     }
 
     protected virtual void ExecutarAcao()
     {
+        ExecutarAcao(indiceSelecionado);
+    }
+
+    protected virtual void ExecutarAcao(int indice)
+    {
         if (itens.Count == 0) return;
+        if (indice < 0 || indice >= itens.Count) return;
+        indiceSelecionado = indice;
         Debug.Log($"[{GetType().Name}] Executando ação: '{itens[indiceSelecionado].rotulo}'");
         itens[indiceSelecionado].acao?.Invoke();
     }
 
     protected virtual void ExecutarEsquerda()
     {
+        ExecutarEsquerda(indiceSelecionado);
+    }
+
+    protected virtual void ExecutarEsquerda(int indice)
+    {
         if (itens.Count == 0) return;
+        if (indice < 0 || indice >= itens.Count) return;
+        indiceSelecionado = indice;
         itens[indiceSelecionado].esquerda?.Invoke();
         AtualizarValores();
     }
 
     protected virtual void ExecutarDireita()
     {
+        ExecutarDireita(indiceSelecionado);
+    }
+
+    protected virtual void ExecutarDireita(int indice)
+    {
         if (itens.Count == 0) return;
+        if (indice < 0 || indice >= itens.Count) return;
+        indiceSelecionado = indice;
         itens[indiceSelecionado].direita?.Invoke();
         AtualizarValores();
     }
 
     protected virtual void AtualizarValores()
     {
+        if (usarRoleUI)
+        {
+            if (roleMenuUI == null) return;
+            for (int i = 0; i < itens.Count; i++)
+            {
+                string valor = itens[i].valorAtual != null ? itens[i].valorAtual() : string.Empty;
+                roleMenuUI.DefinirValor(i, valor ?? string.Empty);
+            }
+            return;
+        }
+
         foreach (var item in itens)
         {
             if (item.textoValor != null && item.valorAtual != null)
@@ -249,12 +297,47 @@ public abstract class MenuBase : MonoBehaviour
 
     protected abstract void ConstruirConteudo();
 
+    protected void OcultarParaSubmenu()
+    {
+        if (usarRoleUI)
+        {
+            if (roleMenuUI != null) roleMenuUI.SuspenderInteracao();
+        }
+        else
+        {
+            if (painel != null) painel.SetActive(false);
+        }
+    }
+
+    protected void RestaurarDeSubmenu()
+    {
+        if (usarRoleUI)
+        {
+            if (roleMenuUI != null)
+            {
+                AtualizarValores();
+                roleMenuUI.Selecionar(indiceSelecionado);
+                roleMenuUI.RetomarInteracao();
+            }
+        }
+        else
+        {
+            if (painel != null) painel.SetActive(true);
+        }
+    }
+
     protected void DestruirPainel()
     {
         if (painel != null) Destroy(painel);
         painel = null;
         textoTitulo = null;
         textoAviso = null;
+
+        if (roleMenuUI != null)
+        {
+            Destroy(roleMenuUI.gameObject);
+            roleMenuUI = null;
+        }
     }
 
     protected void RecriarPainel()
@@ -262,13 +345,32 @@ public abstract class MenuBase : MonoBehaviour
         DestruirPainel();
         ConstruirUI();
         indiceSelecionado = 0;
-        AtualizarVisualSelecao();
-        AtualizarValores();
-        if (painel != null) painel.SetActive(ativo);
+        if (usarRoleUI)
+        {
+            AtualizarValores();
+            if (roleMenuUI != null)
+            {
+                roleMenuUI.Selecionar(indiceSelecionado);
+                if (ativo) roleMenuUI.Abrir();
+                else roleMenuUI.Fechar();
+            }
+        }
+        else
+        {
+            AtualizarVisualSelecao();
+            AtualizarValores();
+            if (painel != null) painel.SetActive(ativo);
+        }
     }
 
     protected virtual void ConstruirUI()
     {
+        if (usarRoleUI)
+        {
+            ConstruirUIRole();
+            return;
+        }
+
         if (painel != null) return;
         if (canvas == null) canvas = ObterCanvas();
         if (canvas == null) return;
@@ -319,6 +421,39 @@ public abstract class MenuBase : MonoBehaviour
         }
 
         painel.SetActive(false);
+    }
+
+    protected virtual void ConstruirUIRole()
+    {
+        if (roleMenuUI != null) return;
+
+        string[] rotulos = new string[itens.Count];
+        for (int i = 0; i < itens.Count; i++) rotulos[i] = itens[i].rotulo ?? string.Empty;
+
+        roleMenuUI = RoleMenuUI.Criar(rotulos, AoEscolherRoleUI);
+        roleMenuUI.aoCancelar = TratarCancelar;
+        roleMenuUI.aoAjustar = AoAjustarRoleUI;
+        roleMenuUI.lerTeclado = true;
+        AtualizarValores();
+    }
+
+    protected virtual void AoEscolherRoleUI(int indice)
+    {
+        if (indice < 0 || indice >= itens.Count) return;
+        indiceSelecionado = indice;
+        if (roleMenuUI != null) roleMenuUI.DefinirResolvido(true);
+        ExecutarAcao(indice);
+        // Se a ação não fechou este menu (ex.: item sem ação), permite continuar interagindo.
+        if (ativo && roleMenuUI != null && roleMenuUI.EstaAtivo)
+            roleMenuUI.DefinirResolvido(false);
+    }
+
+    protected virtual void AoAjustarRoleUI(int indice, int direcao)
+    {
+        if (indice < 0 || indice >= itens.Count) return;
+        indiceSelecionado = indice;
+        if (direcao < 0) ExecutarEsquerda(indice);
+        else if (direcao > 0) ExecutarDireita(indice);
     }
 
     private void CriarLinhaItem(ItemMenu item, float y)
@@ -375,24 +510,45 @@ public abstract class MenuBase : MonoBehaviour
         ConstruirConteudo();
         ConstruirUI();
 
-        if (painel == null)
+        if (!usarRoleUI && painel == null)
         {
             canvas = null;
             canvas = ObterCanvas();
             ConstruirUI();
         }
 
-        if (painel == null)
+        if (!usarRoleUI && painel == null)
         {
             Debug.LogWarning($"[{GetType().Name}] Abrir ignorado: nenhum Canvas na cena.");
             return;
         }
 
+        if (usarRoleUI && roleMenuUI == null)
+        {
+            ConstruirUI();
+        }
+
+        if (usarRoleUI && roleMenuUI == null)
+        {
+            Debug.LogWarning($"[{GetType().Name}] Abrir ignorado: não foi possível criar a interface RoleUI do menu.");
+            return;
+        }
+
         indiceSelecionado = 0;
         ativo = true;
-        painel.SetActive(true);
-        AtualizarVisualSelecao();
-        AtualizarValores();
+        if (usarRoleUI)
+        {
+            AtualizarValores();
+            roleMenuUI.DefinirResolvido(false);
+            roleMenuUI.Selecionar(indiceSelecionado);
+            roleMenuUI.Abrir();
+        }
+        else
+        {
+            painel.SetActive(true);
+            AtualizarVisualSelecao();
+            AtualizarValores();
+        }
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         Debug.Log($"[{GetType().Name}] Menu aberto. Keyboard.current = {(Keyboard.current == null ? "NULL" : Keyboard.current.displayName)}");
@@ -403,7 +559,14 @@ public abstract class MenuBase : MonoBehaviour
     {
         if (!ativo) return;
         ativo = false;
-        if (painel != null) painel.SetActive(false);
+        if (usarRoleUI)
+        {
+            if (roleMenuUI != null) roleMenuUI.Fechar();
+        }
+        else
+        {
+            if (painel != null) painel.SetActive(false);
+        }
         OnFechar();
     }
 

@@ -58,10 +58,10 @@ public class MenuPrincipal : MenuBase
         if (telaConfig == null)
         {
             telaConfig = gameObject.AddComponent<TelaConfiguracoes>();
-            telaConfig.AoFechar += () => { this.ativo = true; if (painel != null) painel.SetActive(true); };
+            telaConfig.AoFechar += () => { this.ativo = true; RestaurarDeSubmenu(); };
         }
         this.ativo = false;
-        if (painel != null) painel.SetActive(false);
+        OcultarParaSubmenu();
         telaConfig.Abrir();
     }
 
