@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
+using RoleUI;
 
 /// <summary>
 /// Tela de carregamento para transições de cena.
@@ -140,6 +141,48 @@ public class TelaCarregamento : MonoBehaviour
 
     private IEnumerator CarregarCenaRoutine(string nomeCena, float tempoMinimo)
     {
+        bool usarRole = usarRoleUI || UsarRoleUIGlobal;
+
+        if (usarRole)
+        {
+            RoleLoadingUI.Instancia.Mostrar(RoleStrings.CarregandoTituloPadrao);
+            float tempoInicio = Time.realtimeSinceStartup;
+
+            AsyncOperation async = SceneManager.LoadSceneAsync(nomeCena);
+            if (async == null)
+            {
+                Debug.LogWarning($"[TelaCarregamento] Cena '{nomeCena}' não encontrada no Build Settings.");
+                RoleLoadingUI.Instancia.Esconder();
+                yield break;
+            }
+            async.allowSceneActivation = false;
+
+            while (!async.isDone)
+            {
+                float progresso = Mathf.Clamp01(async.progress / 0.9f);
+                RoleLoadingUI.Instancia.Definir(progresso);
+
+                if (async.progress >= 0.9f)
+                {
+                    float tempoDecorrido = Time.realtimeSinceStartup - tempoInicio;
+                    if (tempoDecorrido >= tempoMinimo)
+                    {
+                        async.allowSceneActivation = true;
+                    }
+                }
+
+                yield return null;
+            }
+
+            RoleLoadingUI.Instancia.Definir(1f);
+            // Aguarda a barra visualizar o progresso final e estabiliza a cena.
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return null;
+            yield return null;
+            RoleLoadingUI.Instancia.Esconder();
+            yield break;
+        }
+
         // Garante UI construída
         if (painel == null)
         {
@@ -156,32 +199,32 @@ public class TelaCarregamento : MonoBehaviour
         }
 
         painel.SetActive(true);
-        float tempoInicio = Time.realtimeSinceStartup;
+        float tempoInicioLegado = Time.realtimeSinceStartup;
 
         // Animação de "carregando..."
         var rotinaTexto = StartCoroutine(AnimarTextoCarregando());
 
-        AsyncOperation async = SceneManager.LoadSceneAsync(nomeCena);
-        if (async == null)
+        AsyncOperation asyncLegacy = SceneManager.LoadSceneAsync(nomeCena);
+        if (asyncLegacy == null)
         {
             Debug.LogWarning($"[TelaCarregamento] Cena '{nomeCena}' não encontrada no Build Settings.");
             if (rotinaTexto != null) StopCoroutine(rotinaTexto);
             if (painel != null) painel.SetActive(false);
             yield break;
         }
-        async.allowSceneActivation = false;
+        asyncLegacy.allowSceneActivation = false;
 
-        while (!async.isDone)
+        while (!asyncLegacy.isDone)
         {
-            float progresso = Mathf.Clamp01(async.progress / 0.9f);
+            float progresso = Mathf.Clamp01(asyncLegacy.progress / 0.9f);
             if (textoProgresso != null) textoProgresso.text = $"Progresso: {progresso * 100f:F0}%";
 
-            if (async.progress >= 0.9f)
+            if (asyncLegacy.progress >= 0.9f)
             {
-                float tempoDecorrido = Time.realtimeSinceStartup - tempoInicio;
+                float tempoDecorrido = Time.realtimeSinceStartup - tempoInicioLegado;
                 if (tempoDecorrido >= tempoMinimo)
                 {
-                    async.allowSceneActivation = true;
+                    asyncLegacy.allowSceneActivation = true;
                 }
             }
 
