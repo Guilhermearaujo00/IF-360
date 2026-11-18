@@ -93,6 +93,7 @@ public class MenuPausa : MenuBase
         if (telaConfig == null)
         {
             telaConfig = gameObject.AddComponent<TelaConfiguracoes>();
+            telaConfig.UsarRoleUI = usarRoleUI;
             telaConfig.AoFechar += RestaurarAposSubMenu;
         }
         subMenuAberto = true;
@@ -106,6 +107,7 @@ public class MenuPausa : MenuBase
         if (telaInventario == null)
         {
             telaInventario = gameObject.AddComponent<TelaInventario>();
+            telaInventario.UsarRoleUI = usarRoleUI;
             telaInventario.AoFechar += RestaurarAposSubMenu;
         }
         subMenuAberto = true;

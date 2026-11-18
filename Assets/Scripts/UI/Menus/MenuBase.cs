@@ -35,6 +35,13 @@ public abstract class MenuBase : MonoBehaviour
     [Tooltip("Quando ativo, usa a apresentação visual do kit RoleUI (integração em fases).")]
     [SerializeField] protected bool usarRoleUI;
 
+    /// <summary>Permite configurar o uso do RoleUI (útil para propagar a submenus criados em runtime).</summary>
+    public bool UsarRoleUI
+    {
+        get => usarRoleUI;
+        set => usarRoleUI = value;
+    }
+
     protected readonly List<ItemMenu> itens = new List<ItemMenu>();
     protected int indiceSelecionado;
     protected bool ativo;

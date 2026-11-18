@@ -58,6 +58,7 @@ public class MenuPrincipal : MenuBase
         if (telaConfig == null)
         {
             telaConfig = gameObject.AddComponent<TelaConfiguracoes>();
+            telaConfig.UsarRoleUI = usarRoleUI;
             telaConfig.AoFechar += () => { this.ativo = true; RestaurarDeSubmenu(); };
         }
         this.ativo = false;
