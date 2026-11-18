@@ -1,10 +1,14 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem.UI;
+#endif
 
 namespace RoleUI
 {
-    /// <summary>Menu principal graffiti. Navegação: setas ou W/S, Enter/Espaço seleciona, A/D ajusta, Esc cancela.</summary>
+    /// <summary>Menu principal graffiti. Navegação: setas ou W/S, Enter/Espaço seleciona, A/D ajusta, Esc cancela. Suporta mouse (hover/click) e itens desabilitados.</summary>
     public class RoleMenuUI : MonoBehaviour
     {
         public static bool Ativo { get; private set; }
@@ -21,6 +25,8 @@ namespace RoleUI
         public System.Action<int, int> aoAjustar; // (indice, direcao -1/+1)
 
         string[] _itens;
+        bool[] _habilitado;
+        RectTransform[] _itemRaiz;
         Image[] _fundo;
         GameObject[] _vermelho, _verde, _marcador;
         TextMeshProUGUI[] _rotulo;
@@ -31,6 +37,10 @@ namespace RoleUI
         public static RoleMenuUI Criar(string[] itens, System.Action<int> aoEscolher, Sprite logo = null)
         {
             var canvas = RoleUIKit.CriarCanvas("RoleMenuUI", 100);
+            if (canvas.GetComponent<GraphicRaycaster>() == null)
+                canvas.gameObject.AddComponent<GraphicRaycaster>();
+            GarantirEventSystem();
+
             var menu = canvas.gameObject.AddComponent<RoleMenuUI>();
             menu._itens = itens;
             menu.aoEscolher = aoEscolher;
@@ -38,6 +48,17 @@ namespace RoleUI
             menu.Construir(canvas.transform, logo);
             canvas.gameObject.SetActive(false);
             return menu;
+        }
+
+        static void GarantirEventSystem()
+        {
+            if (EventSystem.current != null) return;
+            var es = new GameObject("EventSystem", typeof(EventSystem));
+#if ENABLE_INPUT_SYSTEM
+            es.AddComponent<InputSystemUIInputModule>();
+#else
+            es.AddComponent<StandaloneInputModule>();
+#endif
         }
 
         void Construir(Transform raiz, Sprite logo)
@@ -74,6 +95,8 @@ namespace RoleUI
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             int n = _itens.Length;
+            _habilitado = new bool[n];
+            _itemRaiz = new RectTransform[n];
             _fundo = new Image[n];
             _vermelho = new GameObject[n];
             _verde = new GameObject[n];
@@ -81,7 +104,9 @@ namespace RoleUI
             _rotulo = new TextMeshProUGUI[n];
             for (int i = 0; i < n; i++)
             {
+                _habilitado[i] = true;
                 var item = RoleUIKit.Painel(lista, "item_" + i, RoleTheme.Dark, 4f);
+                _itemRaiz[i] = item;
                 item.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
                 foreach (Transform c in item) c.gameObject.AddComponent<RoleSkew>();
                 _fundo[i] = item.Find("fundo").GetComponent<Image>();
@@ -96,10 +121,41 @@ namespace RoleUI
                 var r = RoleUIKit.Texto(item, "rotulo", _itens[i], 28f, RoleTheme.Paper, RoleTheme.Body, TextAlignmentOptions.MidlineLeft);
                 RoleUIKit.Esticar(r.rectTransform, 56f, 0f, 12f, 0f);
                 _rotulo[i] = r;
+
+                ConfigurarMouse(item.gameObject, i);
             }
 
             var dicas = RoleUIKit.Dicas(raiz, "dicas", RoleTheme.Muted, false, "W S|navega", "Enter|seleciona", "A D|ajusta", "Esc|fecha");
             RoleUIKit.Ancorar(dicas, new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0f, 26f), Vector2.zero);
+        }
+
+        void ConfigurarMouse(GameObject alvo, int indice)
+        {
+            var trigger = alvo.AddComponent<EventTrigger>();
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => AoPassarMouse(indice));
+            trigger.triggers.Add(enter);
+
+            var click = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+            click.callback.AddListener(_ => AoClicarMouse(indice));
+            trigger.triggers.Add(click);
+        }
+
+        void AoPassarMouse(int indice)
+        {
+            if (!Ativo || _resolvido) return;
+            if (indice < 0 || indice >= _itens.Length) return;
+            if (!_habilitado[indice]) return;
+            Selecionar(indice);
+        }
+
+        void AoClicarMouse(int indice)
+        {
+            if (!Ativo || _resolvido) return;
+            if (indice < 0 || indice >= _itens.Length) return;
+            if (!_habilitado[indice]) return;
+            Selecionar(indice);
+            ConfirmarSelecao();
         }
 
         static void Brilho(Transform raiz, Color cor, Vector2 pos)
@@ -114,7 +170,8 @@ namespace RoleUI
             _resolvido = false;
             gameObject.SetActive(true);
             Ativo = true;
-            _sel = 0;
+            _sel = PrimeiroHabilitado(0, 1);
+            if (_sel < 0) _sel = 0;
             Atualizar();
         }
 
@@ -125,19 +182,56 @@ namespace RoleUI
             gameObject.SetActive(false);
         }
 
+        /// <summary>Habilita ou desabilita um item do menu.</summary>
+        public void DefinirHabilitado(int indice, bool habilitado)
+        {
+            if (indice < 0 || indice >= _itens.Length) return;
+            _habilitado[indice] = habilitado;
+            if (!habilitado && _sel == indice)
+            {
+                int prox = PrimeiroHabilitado(indice + 1, 1);
+                if (prox < 0) prox = PrimeiroHabilitado(indice - 1, -1);
+                if (prox >= 0) _sel = prox;
+            }
+            Atualizar();
+        }
+
         public void Selecionar(int i)
         {
-            _sel = Mathf.Clamp(i, 0, _itens.Length - 1);
+            if (_itens == null || _itens.Length == 0) return;
+            i = Mathf.Clamp(i, 0, _itens.Length - 1);
+            if (!_habilitado[i])
+            {
+                int prox = PrimeiroHabilitado(i, 1);
+                if (prox < 0) prox = PrimeiroHabilitado(i, -1);
+                if (prox >= 0) i = prox;
+            }
+            _sel = i;
             Atualizar();
+        }
+
+        int PrimeiroHabilitado(int inicio, int direcao)
+        {
+            if (_itens == null || _itens.Length == 0) return -1;
+            int n = _itens.Length;
+            int i = ((inicio % n) + n) % n;
+            for (int k = 0; k < n; k++)
+            {
+                if (_habilitado[i]) return i;
+                i = ((i + direcao) % n + n) % n;
+            }
+            return -1;
         }
 
         void Atualizar()
         {
+            if (_itens == null) return;
             for (int i = 0; i < _itens.Length; i++)
             {
-                bool sel = i == _sel;
-                _fundo[i].color = sel ? RoleTheme.Paper : RoleTheme.Dark;
-                _rotulo[i].color = sel ? RoleTheme.Ink : RoleTheme.Paper;
+                bool hab = _habilitado[i];
+                bool sel = hab && i == _sel;
+                _fundo[i].color = !hab ? new Color(0.12f, 0.12f, 0.12f, 1f) : (sel ? RoleTheme.Paper : RoleTheme.Dark);
+                _rotulo[i].color = !hab ? new Color(RoleTheme.Muted.r, RoleTheme.Muted.g, RoleTheme.Muted.b, 0.45f) : (sel ? RoleTheme.Ink : RoleTheme.Paper);
                 _rotulo[i].fontStyle = sel ? FontStyles.Bold : FontStyles.Normal;
                 _vermelho[i].SetActive(sel);
                 _verde[i].SetActive(sel);
@@ -145,23 +239,37 @@ namespace RoleUI
             }
         }
 
+        void ConfirmarSelecao()
+        {
+            if (_resolvido || aoEscolher == null) return;
+            if (_sel < 0 || _sel >= _itens.Length) return;
+            if (!_habilitado[_sel]) return;
+            _resolvido = true;
+            aoEscolher(_sel);
+        }
+
+        void Cancelar()
+        {
+            if (_resolvido || aoCancelar == null) return;
+            _resolvido = true;
+            aoCancelar();
+        }
+
         void Update()
         {
             if (!Ativo || !lerTeclado || _resolvido) return;
-            if (RoleInput.Cima()) Selecionar((_sel + _itens.Length - 1) % _itens.Length);
-            else if (RoleInput.Baixo()) Selecionar((_sel + 1) % _itens.Length);
-            else if (RoleInput.Confirmar() && aoEscolher != null)
-            {
-                _resolvido = true;
-                aoEscolher(_sel);
-            }
+            if (RoleInput.Cima()) Selecionar(IndiceNavegacao(-1));
+            else if (RoleInput.Baixo()) Selecionar(IndiceNavegacao(1));
+            else if (RoleInput.Confirmar()) ConfirmarSelecao();
             else if (RoleInput.Esquerda() && aoAjustar != null) aoAjustar(_sel, -1);
             else if (RoleInput.Direita() && aoAjustar != null) aoAjustar(_sel, 1);
-            else if (RoleInput.Cancelar() && aoCancelar != null)
-            {
-                _resolvido = true;
-                aoCancelar();
-            }
+            else if (RoleInput.Cancelar()) Cancelar();
+        }
+
+        int IndiceNavegacao(int direcao)
+        {
+            int prox = PrimeiroHabilitado(_sel + direcao, direcao);
+            return prox >= 0 ? prox : _sel;
         }
 
         void OnDisable() { Ativo = false; }
