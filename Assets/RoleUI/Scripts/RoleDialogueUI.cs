@@ -52,6 +52,10 @@ namespace RoleUI
             RoleUIKit.Ancorar(mt.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-5f, 5f), new Vector2(240f, 130f));
 
             _texto = RoleUIKit.Texto(caixa, "texto", "", 32f, RoleTheme.Ink, RoleTheme.Body, TextAlignmentOptions.TopLeft);
+            _texto.enableAutoSizing = true;
+            _texto.fontSizeMin = 24f;
+            _texto.fontSizeMax = 32f;
+            _texto.overflowMode = TextOverflowModes.Page;
             RoleUIKit.Esticar(_texto.rectTransform, 44f, 48f, 44f, 56f);
 
             var et = RoleUIKit.Etiqueta(caixa, "etiqueta", "", RoleTheme.Green, 30f);
@@ -76,6 +80,7 @@ namespace RoleUI
             _nome.text = nome;
             _etiquetaFundo.color = corEtiqueta ?? RoleTheme.Green;
             _texto.text = Destacar(texto);
+            _texto.pageToDisplay = 1;
             _texto.ForceMeshUpdate();
             if (_rotina != null) StopCoroutine(_rotina);
             _completo = caracteresPorSegundo <= 0f;
@@ -83,14 +88,26 @@ namespace RoleUI
             if (!_completo) _rotina = StartCoroutine(Digitar(caracteresPorSegundo));
         }
 
-        /// <summary>Chame ao apertar E. Retorna true se a fala já estava completa (vá para a próxima).</summary>
+        /// <summary>Chame ao apertar E. Retorna true se a fala já estava completa e na última página (vá para a próxima).</summary>
         public bool Avancar()
         {
-            if (_completo) return true;
-            if (_rotina != null) StopCoroutine(_rotina);
-            _texto.maxVisibleCharacters = 99999;
-            _completo = true;
-            return false;
+            if (!_completo)
+            {
+                if (_rotina != null) StopCoroutine(_rotina);
+                _texto.maxVisibleCharacters = 99999;
+                _texto.ForceMeshUpdate();
+                _completo = true;
+                return false;
+            }
+
+            _texto.ForceMeshUpdate();
+            if (_texto.pageToDisplay < _texto.textInfo.pageCount)
+            {
+                _texto.pageToDisplay++;
+                return false;
+            }
+
+            return true;
         }
 
         public void Esconder()
