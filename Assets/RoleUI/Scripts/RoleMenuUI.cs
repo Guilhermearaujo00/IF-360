@@ -34,6 +34,7 @@ namespace RoleUI
         int _sel;
         bool _resolvido;
         bool _ativoInstancia;
+        int _frameIgnorarCancelar = -1;
 
         /// <summary>Cria o menu (começa fechado). Se não passar logo, tenta Resources/RoleUI/logo e, sem ele, usa o título em texto.</summary>
         public static RoleMenuUI Criar(string[] itens, System.Action<int> aoEscolher, Sprite logo = null)
@@ -182,6 +183,7 @@ namespace RoleUI
         public void Abrir()
         {
             _resolvido = false;
+            _frameIgnorarCancelar = Time.frameCount;
             gameObject.SetActive(true);
             _ativoInstancia = true;
             Ativo = true;
@@ -254,6 +256,7 @@ namespace RoleUI
         public void RetomarInteracao()
         {
             _resolvido = false;
+            _frameIgnorarCancelar = Time.frameCount;
             gameObject.SetActive(true);
             _ativoInstancia = true;
             Atualizar();
@@ -341,7 +344,7 @@ namespace RoleUI
             else if (RoleInput.Confirmar()) Confirmar();
             else if (RoleInput.Esquerda() && aoAjustar != null) aoAjustar(_sel, -1);
             else if (RoleInput.Direita() && aoAjustar != null) aoAjustar(_sel, 1);
-            else if (RoleInput.Cancelar()) Cancelar();
+            else if (RoleInput.Cancelar() && Time.frameCount != _frameIgnorarCancelar) Cancelar();
         }
 
         int IndiceNavegacao(int direcao)
