@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using RoleUI;
 
 /// <summary>
 /// Minijogo "ligar os 3 fios" (vertical slice).
@@ -79,6 +80,7 @@ public class MinijogoFios : MonoBehaviour
     private void Update()
     {
         if (!ativo) return;
+        if (usarRoleUI) return;
 
         if (fimConclusao > 0f && Time.time >= fimConclusao)
         {
@@ -127,6 +129,18 @@ public class MinijogoFios : MonoBehaviour
     public void Abrir()
     {
         if (ativo) return;
+
+        if (usarRoleUI)
+        {
+            concluido = false;
+            recompensaConcedida = false;
+            fimConclusao = -1f;
+            ativo = true;
+            TravarJogador(true);
+            RoleWiresUI.Instancia.Abrir(AoConcluirRoleUI, AoCancelarRoleUI);
+            return;
+        }
+
         if (!ConstruirUI()) return;
 
         for (int i = 0; i < 3; i++) fioConectadoEm[i] = -1;
@@ -146,9 +160,28 @@ public class MinijogoFios : MonoBehaviour
         TravarJogador(true);
     }
 
+    private void AoConcluirRoleUI()
+    {
+        concluido = true;
+        recompensaConcedida = true;
+        Fechar(true);
+    }
+
+    private void AoCancelarRoleUI()
+    {
+        Fechar(false);
+    }
+
     private void Fechar(bool vitoria)
     {
-        if (painel != null) painel.SetActive(false);
+        if (usarRoleUI)
+        {
+            if (RoleWiresUI.Instancia != null) RoleWiresUI.Instancia.Fechar();
+        }
+        else
+        {
+            if (painel != null) painel.SetActive(false);
+        }
         ativo = false;
         concluido = false;
         fimConclusao = -1f;
