@@ -48,6 +48,7 @@ namespace RoleUI
         static readonly Vector2 C = new Vector2(.5f, .5f);
 
         System.Action _aoConcluir, _aoFalhar, _aoCancelar;
+        public System.Action<int> aoEscolherOpcao;
         Transform _raiz;
         GameObject _conteudo;
         RectTransform _painel, _linhaPadrao, _linhaOpcoes, _barra;
@@ -58,9 +59,13 @@ namespace RoleUI
         int _etapa, _faltando, _resposta, _ultimoSegundoExibido = -1;
         float _tempo;
         bool _encerrando, _resolvido;
+        bool _modoExterno;
+        int _quantidadeOpcoesExterna = 5;
 
         public void Abrir(System.Action aoConcluir, System.Action aoFalhar = null, System.Action aoCancelar = null)
         {
+            _modoExterno = false;
+            aoEscolherOpcao = null;
             _aoConcluir = aoConcluir;
             _aoFalhar = aoFalhar;
             _aoCancelar = aoCancelar;
@@ -71,6 +76,26 @@ namespace RoleUI
             _etapa = 0;
             Montar();
             ProximaEtapa();
+            RoleUIEvents.DispararAbrir();
+        }
+
+        /// <summary>Abre a interface para controle externo (lógica/regras no chamador).</summary>
+        public void AbrirExterno(System.Action aoCancelar = null, System.Action<int> aoEscolher = null)
+        {
+            _modoExterno = true;
+            _aoConcluir = null;
+            _aoFalhar = null;
+            _aoCancelar = aoCancelar;
+            aoEscolherOpcao = aoEscolher;
+            _resolvido = false;
+            _encerrando = false;
+            _ultimoSegundoExibido = -1;
+            _quantidadeOpcoesExterna = 5;
+            gameObject.SetActive(true);
+            Ativo = true;
+            Montar();
+            DefinirMensagem(string.Empty);
+            DefinirTempo(0f, 1f);
             RoleUIEvents.DispararAbrir();
         }
 
@@ -218,7 +243,14 @@ namespace RoleUI
         /// <summary>Escolhe a opção da posição k (0 a 4). Útil se você ler o teclado por conta própria.</summary>
         public void Escolher(int k)
         {
-            if (!Ativo || _encerrando || _resolvido || k < 0 || k > 4) return;
+            if (!Ativo || _resolvido || k < 0) return;
+            if (_modoExterno)
+            {
+                if (k >= _quantidadeOpcoesExterna) return;
+                aoEscolherOpcao?.Invoke(k);
+                return;
+            }
+            if (_encerrando || k > 4) return;
             if (_opcoes[k] == _resposta)
             {
                 RoleUIKit.LimparFilhos(_celulaOculta.transform);
@@ -308,22 +340,116 @@ namespace RoleUI
 
         void AtualizarTempo()
         {
-            float p = Mathf.Clamp01(_tempo / tempoPorEtapa);
-            int seg = Mathf.CeilToInt(_tempo);
-            if (seg != _ultimoSegundoExibido)
+            float p = Mathf.Clamp01(tempoPorEtapa <= 0f ? 0f : _tempo / tempoPorEtapa);
+            DefinirTempo(_tempo, tempoPorEtapa);
+        }
+
+        /// <summary>Atualiza exibição de tempo/barra (modo externo).</summary>
+        public void DefinirTempo(float restante, float total)
+        {
+            if (_painel == null) return;
+            float tTotal = Mathf.Max(0.0001f, total);
+            float tRestante = Mathf.Clamp(restante, 0f, tTotal);
+            float p = Mathf.Clamp01(tRestante / tTotal);
+            int seg = Mathf.CeilToInt(tRestante);
+            if (seg != _ultimoSegundoExibido || _modoExterno)
             {
                 _ultimoSegundoExibido = seg;
-                _tempoTxt.SetText(RoleStrings.CompilacaoTempoFormato, seg);
+                if (_tempoTxt != null) _tempoTxt.SetText(RoleStrings.CompilacaoTempoFormato, seg);
             }
-            _barra.anchorMax = new Vector2(p, 1f);
+            if (_barra != null) _barra.anchorMax = new Vector2(p, 1f);
             bool folga = p > .33f;
-            _barraMiolo.color = folga ? RoleTheme.Green : RoleTheme.Red;
-            _tempoTxt.color = folga ? RoleTheme.Yellow : RoleTheme.Red;
+            if (_barraMiolo != null) _barraMiolo.color = folga ? RoleTheme.Green : RoleTheme.Red;
+            if (_tempoTxt != null) _tempoTxt.color = folga ? RoleTheme.Yellow : RoleTheme.Red;
+        }
+
+        /// <summary>Define a mensagem de status.</summary>
+        public void DefinirMensagem(string mensagem, Color? cor = null)
+        {
+            if (_msg == null) return;
+            _msg.text = mensagem ?? string.Empty;
+            _msg.color = cor ?? RoleTheme.Muted;
+        }
+
+        /// <summary>Define o texto da etapa.</summary>
+        public void DefinirEtapa(int atual, int total)
+        {
+            if (_etapaTxt == null) return;
+            _etapaTxt.text = string.Format(RoleStrings.CompilacaoEtapaFormato, atual, total);
+        }
+
+        /// <summary>Renderiza uma rodada controlada externamente (cores arbitrárias).</summary>
+        public void MostrarRodada(int etapaAtual, int totalEtapas, Color[] coresPadrao, int indiceOculto, Color[] coresOpcoes, float tempoRestante, float tempoTotal, string mensagem, Color? corMensagem = null)
+        {
+            if (_painel == null) Montar();
+            _modoExterno = true;
+            DefinirEtapa(etapaAtual, totalEtapas);
+            DefinirMensagem(mensagem, corMensagem);
+
+            if (_linhaPadrao != null) RoleUIKit.LimparFilhos(_linhaPadrao);
+            int n = coresPadrao != null ? coresPadrao.Length : 0;
+            _celulaOculta = null;
+            for (int i = 0; i < n; i++)
+            {
+                bool oculta = i == indiceOculto;
+                var tinta = RoleUIKit.Caixa(_linhaPadrao, "celula", RoleTheme.Ink);
+                float lado = Mathf.Min(88f, n <= 0 ? 88f : (860f - 12f * (n - 1)) / n);
+                var le = tinta.gameObject.AddComponent<LayoutElement>();
+                le.preferredWidth = lado;
+                le.preferredHeight = lado;
+                Color corFundo = oculta ? RoleTheme.Dark : coresPadrao[i];
+                var fundo = RoleUIKit.Caixa(tinta.transform, "fundo", corFundo);
+                RoleUIKit.Esticar(fundo.rectTransform, 4f, 4f, 4f, 4f);
+                if (oculta)
+                {
+                    _celulaOculta = fundo;
+                    var q = RoleUIKit.Texto(fundo.transform, "interrogacao", RoleStrings.CompilacaoInterrogacao, 60f, RoleTheme.Paper, RoleTheme.Marker, TextAlignmentOptions.Center);
+                    RoleUIKit.Esticar(q.rectTransform);
+                }
+            }
+
+            if (_linhaOpcoes != null) RoleUIKit.LimparFilhos(_linhaOpcoes);
+            _quantidadeOpcoesExterna = coresOpcoes != null ? coresOpcoes.Length : 0;
+            for (int k = 0; k < _quantidadeOpcoesExterna; k++)
+            {
+                var raiz = RoleUIKit.Rect("opcao", _linhaOpcoes);
+                RoleUIKit.ConfigurarV(raiz.gameObject.AddComponent<VerticalLayoutGroup>(), 8f, TextAnchor.UpperCenter);
+                var btn = RoleUIKit.Caixa(raiz, "botao", RoleTheme.Ink);
+                var le = btn.gameObject.AddComponent<LayoutElement>();
+                le.preferredWidth = 100f;
+                le.preferredHeight = 100f;
+                var f = RoleUIKit.Caixa(btn.transform, "fundo", coresOpcoes[k]);
+                RoleUIKit.Esticar(f.rectTransform, 4f, 4f, 4f, 4f);
+
+                var num = RoleUIKit.Caixa(raiz, "num", RoleTheme.Paper);
+                num.sprite = RoleUIKit.Forma(0);
+                var ln = num.gameObject.AddComponent<LayoutElement>();
+                ln.preferredWidth = 36f;
+                ln.preferredHeight = 36f;
+                var nt = RoleUIKit.Texto(num.transform, "n", (k + 1).ToString(), 22f, RoleTheme.Ink, RoleTheme.Body, TextAlignmentOptions.Center);
+                nt.fontStyle = FontStyles.Bold;
+                RoleUIKit.Esticar(nt.rectTransform);
+            }
+
+            _tempo = tempoRestante;
+            tempoPorEtapa = Mathf.Max(0.0001f, tempoTotal);
+            _ultimoSegundoExibido = -1;
+            DefinirTempo(tempoRestante, tempoTotal);
         }
 
         void Update()
         {
-            if (!Ativo || _encerrando || _resolvido || _painel == null) return;
+            if (!Ativo || _resolvido || _painel == null) return;
+
+            if (_modoExterno)
+            {
+                if (!lerTeclado) return;
+                for (int n = 1; n <= _quantidadeOpcoesExterna; n++) if (RoleInput.Numero(n)) Escolher(n - 1);
+                if (RoleInput.Cancelar()) Cancelar();
+                return;
+            }
+
+            if (_encerrando) return;
             _tempo -= Time.unscaledDeltaTime;
             if (_tempo <= 0f)
             {

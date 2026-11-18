@@ -5,6 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using RoleUI;
 
 /// <summary>
 /// Minijogo "compilação do jogo" (Márcio, prédio do Ensino Superior — missão
@@ -118,6 +119,20 @@ public class MinijogoCompilacao : MonoBehaviour
 
         if (concluido) return;
 
+        if (usarRoleUI)
+        {
+            if (Time.time >= fimDoTempo)
+            {
+                GerarPadrao();
+                AtualizarVisual();
+                DefinirMensagemRoleUI("Tempo esgotado! O padrão foi refeito — observe com calma.", new Color(0.95f, 0.5f, 0.35f));
+                return;
+            }
+
+            AtualizarTempoVisual();
+            return;
+        }
+
         Keyboard teclado = Keyboard.current;
         if (teclado == null) return;
 
@@ -159,16 +174,27 @@ public class MinijogoCompilacao : MonoBehaviour
     public void Abrir()
     {
         if (ativo) return;
-        if (!ConstruirUI()) return;
 
         concluido = false;
         recompensaConcedida = false;
         fimConclusao = -1f;
-
         // Sempre começa do primeiro estágio: no modelo central este desafio
         // corresponde a UMA etapa única da missão (Q03_COMPILACAO) — não há
         // mais retomada por "passo" da missão.
         estagio = 0;
+
+        if (usarRoleUI)
+        {
+            ativo = true;
+            TravarJogador(true);
+            RoleCompileUI.Instancia.AbrirExterno(AoCancelarRoleUI, AoEscolherOpcaoRoleUI);
+            GerarPadrao();
+            AtualizarVisual();
+            DefinirMensagemRoleUI("Complete o padrão com a cor que falta.", new Color(0.85f, 0.85f, 0.85f));
+            return;
+        }
+
+        if (!ConstruirUI()) return;
 
         GerarPadrao();
         AtualizarVisual();
@@ -181,9 +207,26 @@ public class MinijogoCompilacao : MonoBehaviour
         TravarJogador(true);
     }
 
+    private void AoCancelarRoleUI()
+    {
+        Fechar(false);
+    }
+
+    private void AoEscolherOpcaoRoleUI(int indice)
+    {
+        Responder(indice);
+    }
+
     private void Fechar(bool vitoria)
     {
-        if (painel != null) painel.SetActive(false);
+        if (usarRoleUI)
+        {
+            if (RoleCompileUI.Instancia != null) RoleCompileUI.Instancia.Fechar();
+        }
+        else
+        {
+            if (painel != null) painel.SetActive(false);
+        }
         ativo = false;
         concluido = false;
         fimConclusao = -1f;
@@ -222,7 +265,7 @@ public class MinijogoCompilacao : MonoBehaviour
 
     private void Responder(int indice)
     {
-        if (alternativas == null || indice >= alternativas.Length) return;
+        if (alternativas == null || indice < 0 || indice >= alternativas.Length) return;
 
         if (alternativas[indice] == corOculta)
         {
@@ -231,22 +274,35 @@ public class MinijogoCompilacao : MonoBehaviour
                 concluido = true;
                 recompensaConcedida = true;
                 fimConclusao = Time.time + 1.5f;
-                textoResultado.text = $"Compilação concluída! +{premioPontos} pontos";
-                textoResultado.color = new Color(0.4f, 0.95f, 0.4f);
+                if (usarRoleUI)
+                {
+                    DefinirMensagemRoleUI($"Compilação concluída! +{premioPontos} pontos", new Color(0.4f, 0.95f, 0.4f));
+                }
+                else
+                {
+                    textoResultado.text = $"Compilação concluída! +{premioPontos} pontos";
+                    textoResultado.color = new Color(0.4f, 0.95f, 0.4f);
+                }
             }
             else
             {
                 estagio++;
                 GerarPadrao();
                 AtualizarVisual();
-                textoResultado.text = "Correto! Próxima etapa...";
-                textoResultado.color = new Color(0.4f, 0.95f, 0.4f);
+                DefinirMensagemRoleUI("Correto! Próxima etapa...", new Color(0.4f, 0.95f, 0.4f));
             }
         }
         else
         {
-            textoResultado.text = "Não é essa — observe o ciclo de cores e tente de novo.";
-            textoResultado.color = new Color(0.95f, 0.5f, 0.35f);
+            if (usarRoleUI)
+            {
+                DefinirMensagemRoleUI("Não é essa — observe o ciclo de cores e tente de novo.", new Color(0.95f, 0.5f, 0.35f));
+            }
+            else
+            {
+                textoResultado.text = "Não é essa — observe o ciclo de cores e tente de novo.";
+                textoResultado.color = new Color(0.95f, 0.5f, 0.35f);
+            }
         }
     }
 
@@ -291,7 +347,26 @@ public class MinijogoCompilacao : MonoBehaviour
 
     private void AtualizarVisual()
     {
-        textoEtapa.text = $"Etapa {estagio + 1} de {Estagios.Length}";
+        if (usarRoleUI)
+        {
+            if (RoleCompileUI.Instancia == null) return;
+            Color[] coresPadrao = new Color[padrao != null ? padrao.Length : 0];
+            for (int i = 0; i < coresPadrao.Length; i++) coresPadrao[i] = Paleta[padrao[i]];
+
+            Color[] coresOpcoes = new Color[alternativas != null ? alternativas.Length : 0];
+            for (int j = 0; j < coresOpcoes.Length; j++) coresOpcoes[j] = Paleta[alternativas[j]];
+
+            float tempoTotal = Estagios[estagio].segundos;
+            float restante = Mathf.Max(0f, fimDoTempo - Time.time);
+            string mensagem = concluido
+                ? $"Compilação concluída! +{premioPontos} pontos"
+                : "Complete o padrão com a cor que falta.";
+            Color cor = concluido ? new Color(0.4f, 0.95f, 0.4f) : new Color(0.85f, 0.85f, 0.85f);
+            RoleCompileUI.Instancia.MostrarRodada(estagio + 1, Estagios.Length, coresPadrao, slotOculto, coresOpcoes, restante, tempoTotal, mensagem, cor);
+            return;
+        }
+
+        if (textoEtapa != null) textoEtapa.text = $"Etapa {estagio + 1} de {Estagios.Length}";
 
         for (int i = 0; i < slotsAtuais.Count && i < padrao.Length; i++)
         {
@@ -318,10 +393,32 @@ public class MinijogoCompilacao : MonoBehaviour
     private void AtualizarTempoVisual()
     {
         float restante = Mathf.Max(0f, fimDoTempo - Time.time);
+        if (usarRoleUI)
+        {
+            if (RoleCompileUI.Instancia != null)
+                RoleCompileUI.Instancia.DefinirTempo(restante, Estagios[estagio].segundos);
+            return;
+        }
+
+        if (textoTempo == null) return;
         textoTempo.text = $"Tempo: {Mathf.CeilToInt(restante)}s";
         textoTempo.color = restante <= 5f
             ? new Color(0.95f, 0.4f, 0.35f)
             : new Color(0.85f, 0.85f, 0.85f);
+    }
+
+    private void DefinirMensagemRoleUI(string mensagem, Color cor)
+    {
+        if (usarRoleUI)
+        {
+            if (RoleCompileUI.Instancia != null) RoleCompileUI.Instancia.DefinirMensagem(mensagem, cor);
+        }
+        else
+        {
+            if (textoResultado == null) return;
+            textoResultado.text = mensagem;
+            textoResultado.color = cor;
+        }
     }
 
     private void ReconstruirSlots(int quantidade)
@@ -331,6 +428,8 @@ public class MinijogoCompilacao : MonoBehaviour
             if (slotsAtuais[i] != null) Destroy(slotsAtuais[i].gameObject);
         }
         slotsAtuais.Clear();
+
+        if (usarRoleUI || containerSlots == null) return;
 
         for (int i = 0; i < quantidade; i++)
         {
