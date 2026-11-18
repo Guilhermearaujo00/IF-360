@@ -116,6 +116,7 @@ namespace RoleUI
 
         public void Esconder()
         {
+            if (!Ativo && !gameObject.activeSelf) return;
             Ativo = false;
             gameObject.SetActive(false);
         }
@@ -174,6 +175,8 @@ namespace RoleUI
             }
             _pct.text = _pctCache[pct];
         }
+
+        void OnDisable() { Ativo = false; }
 
         void OnDestroy() { Ativo = false; }
     }

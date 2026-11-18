@@ -97,7 +97,14 @@ namespace RoleUI
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_cartao.transform);
         }
 
-        public void Esconder() { _cartao.SetActive(false); }
+        public void Esconder()
+        {
+            if (_cartao != null) _cartao.SetActive(false);
+        }
+
+        void OnDisable() { }
+
+        void OnDestroy() { if (_instancia == this) _instancia = null; }
 
         void Chip(RoleAlvo a)
         {

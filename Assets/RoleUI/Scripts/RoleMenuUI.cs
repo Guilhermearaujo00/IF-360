@@ -25,6 +25,7 @@ namespace RoleUI
         GameObject[] _vermelho, _verde, _marcador;
         TextMeshProUGUI[] _rotulo;
         int _sel;
+        bool _resolvido;
 
         /// <summary>Cria o menu (começa fechado). Se não passar logo, tenta Resources/RoleUI/logo e, sem ele, usa o título em texto.</summary>
         public static RoleMenuUI Criar(string[] itens, System.Action<int> aoEscolher, Sprite logo = null)
@@ -110,6 +111,7 @@ namespace RoleUI
 
         public void Abrir()
         {
+            _resolvido = false;
             gameObject.SetActive(true);
             Ativo = true;
             _sel = 0;
@@ -118,6 +120,7 @@ namespace RoleUI
 
         public void Fechar()
         {
+            if (!Ativo && !gameObject.activeSelf) return;
             Ativo = false;
             gameObject.SetActive(false);
         }
@@ -144,14 +147,24 @@ namespace RoleUI
 
         void Update()
         {
-            if (!Ativo || !lerTeclado) return;
+            if (!Ativo || !lerTeclado || _resolvido) return;
             if (RoleInput.Cima()) Selecionar((_sel + _itens.Length - 1) % _itens.Length);
             else if (RoleInput.Baixo()) Selecionar((_sel + 1) % _itens.Length);
-            else if (RoleInput.Confirmar() && aoEscolher != null) aoEscolher(_sel);
+            else if (RoleInput.Confirmar() && aoEscolher != null)
+            {
+                _resolvido = true;
+                aoEscolher(_sel);
+            }
             else if (RoleInput.Esquerda() && aoAjustar != null) aoAjustar(_sel, -1);
             else if (RoleInput.Direita() && aoAjustar != null) aoAjustar(_sel, 1);
-            else if (RoleInput.Cancelar() && aoCancelar != null) aoCancelar();
+            else if (RoleInput.Cancelar() && aoCancelar != null)
+            {
+                _resolvido = true;
+                aoCancelar();
+            }
         }
+
+        void OnDisable() { Ativo = false; }
 
         void OnDestroy() { Ativo = false; }
     }

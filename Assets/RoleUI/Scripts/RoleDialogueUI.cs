@@ -112,8 +112,13 @@ namespace RoleUI
 
         public void Esconder()
         {
-            if (_rotina != null) StopCoroutine(_rotina);
-            _caixa.SetActive(false);
+            if (_caixa != null && !_caixa.activeSelf && !Ativo) return;
+            if (_rotina != null)
+            {
+                StopCoroutine(_rotina);
+                _rotina = null;
+            }
+            if (_caixa != null) _caixa.SetActive(false);
             Ativo = false;
         }
 
@@ -131,7 +136,10 @@ namespace RoleUI
                 yield return new WaitForSecondsRealtime(1f / cps);
             }
             _completo = true;
+            _rotina = null;
         }
+
+        void OnDisable() { Ativo = false; }
 
         void OnDestroy() { Ativo = false; }
     }

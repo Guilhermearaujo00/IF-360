@@ -54,12 +54,13 @@ namespace RoleUI
         readonly RectTransform[] _fioCor = new RectTransform[3];
         readonly GameObject[] _moldura = new GameObject[3];
         int _sel;
-        bool _encerrando;
+        bool _encerrando, _resolvido;
 
         public void Abrir(System.Action aoConcluir, System.Action aoCancelar = null)
         {
             _aoConcluir = aoConcluir;
             _aoCancelar = aoCancelar;
+            _resolvido = false;
             gameObject.SetActive(true);
             Ativo = true;
             _encerrando = false;
@@ -68,6 +69,7 @@ namespace RoleUI
 
         public void Fechar()
         {
+            if (!Ativo && !gameObject.activeSelf) return;
             Ativo = false;
             gameObject.SetActive(false);
         }
@@ -260,22 +262,32 @@ namespace RoleUI
         {
             _encerrando = true;
             yield return new WaitForSecondsRealtime(.7f);
+            if (_resolvido) yield break;
+            _resolvido = true;
             Fechar();
-            if (_aoConcluir != null) _aoConcluir();
+            var cb = _aoConcluir;
+            _aoConcluir = null;
+            cb?.Invoke();
         }
 
         void Update()
         {
-            if (!Ativo || !lerTeclado || _encerrando || _painel == null) return;
+            if (!Ativo || !lerTeclado || _encerrando || _resolvido || _painel == null) return;
             if (RoleInput.Esquerda() || RoleInput.Cima()) Mover(-1);
             else if (RoleInput.Direita() || RoleInput.Baixo()) Mover(1);
             for (int n = 1; n <= 3; n++) if (RoleInput.Numero(n)) Ligar(n - 1);
             if (RoleInput.Cancelar())
             {
+                if (_resolvido) return;
+                _resolvido = true;
                 Fechar();
-                if (_aoCancelar != null) _aoCancelar();
+                var cb = _aoCancelar;
+                _aoCancelar = null;
+                cb?.Invoke();
             }
         }
+
+        void OnDisable() { Ativo = false; }
 
         void OnDestroy() { Ativo = false; }
     }
