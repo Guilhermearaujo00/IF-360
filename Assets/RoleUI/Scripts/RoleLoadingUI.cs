@@ -144,6 +144,8 @@ namespace RoleUI
             yield return new WaitForSecondsRealtime(.2f);
             op.allowSceneActivation = true;
             while (!op.isDone) yield return null;
+            yield return null;
+            yield return null;
             Esconder();
             if (fim != null) fim();
         }
