@@ -10,6 +10,9 @@ namespace RoleUI
         public static readonly Vector2 SombraVermelha = new Vector2(9f, -9f);
         public static readonly Vector2 SombraVerde = new Vector2(-5f, 5f);
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetarEstaticos() { }
+
         public static Canvas CriarCanvas(string nome, int ordem)
         {
             var go = new GameObject(nome, typeof(Canvas), typeof(CanvasScaler));

@@ -31,6 +31,13 @@ namespace RoleUI
             }
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetarEstaticos()
+        {
+            _instancia = null;
+            Ativo = false;
+        }
+
         public bool lerTeclado = true;
         public int etapas = 3;
         public float tempoPorEtapa = 30f;

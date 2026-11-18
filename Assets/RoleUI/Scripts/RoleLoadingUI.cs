@@ -31,6 +31,13 @@ namespace RoleUI
             }
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetarEstaticos()
+        {
+            _instancia = null;
+            Ativo = false;
+        }
+
         public string[] dicas =
         {
             "Dica: aperte E para conversar com as pessoas do campus.",

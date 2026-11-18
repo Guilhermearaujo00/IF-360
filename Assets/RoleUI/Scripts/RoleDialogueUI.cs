@@ -29,6 +29,13 @@ namespace RoleUI
             }
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetarEstaticos()
+        {
+            _instancia = null;
+            Ativo = false;
+        }
+
         GameObject _caixa;
         TextMeshProUGUI _nome, _texto;
         Image _etiquetaFundo;

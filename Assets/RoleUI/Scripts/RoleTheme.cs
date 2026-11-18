@@ -21,6 +21,13 @@ namespace RoleUI
 
         static TMP_FontAsset _marker, _body;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetarEstaticos()
+        {
+            _marker = null;
+            _body = null;
+        }
+
         /// <summary>Títulos e etiquetas (Permanent Marker).</summary>
         public static TMP_FontAsset Marker
         {

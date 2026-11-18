@@ -30,6 +30,13 @@ namespace RoleUI
             }
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetarEstaticos()
+        {
+            _instancia = null;
+            Ativo = false;
+        }
+
         public bool lerTeclado = true;
 
         static readonly Color[] Cores = { RoleTheme.Red, RoleTheme.Green, RoleTheme.Yellow };

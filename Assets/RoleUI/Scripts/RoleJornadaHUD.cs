@@ -32,6 +32,12 @@ namespace RoleUI
             }
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetarEstaticos()
+        {
+            _instancia = null;
+        }
+
         GameObject _cartao;
         TextMeshProUGUI _topo, _objetivo, _progresso;
         Transform _chips, _segmentos;

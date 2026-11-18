@@ -9,6 +9,12 @@ namespace RoleUI
     {
         public static bool Ativo { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetarEstaticos()
+        {
+            Ativo = false;
+        }
+
         public bool lerTeclado = true;
         public System.Action<int> aoEscolher;
         public System.Action aoCancelar;
