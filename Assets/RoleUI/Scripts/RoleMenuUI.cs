@@ -39,6 +39,12 @@ namespace RoleUI
         /// <summary>Cria o menu (começa fechado). Se não passar logo, tenta Resources/RoleUI/logo e, sem ele, usa o título em texto.</summary>
         public static RoleMenuUI Criar(string[] itens, System.Action<int> aoEscolher, Sprite logo = null)
         {
+            return Criar(itens, aoEscolher, logo, null);
+        }
+
+        /// <summary>Cria o menu com subtítulo de tela opcional (ex.: Menu Principal, Pausa, Configurações).</summary>
+        public static RoleMenuUI Criar(string[] itens, System.Action<int> aoEscolher, Sprite logo, string subtitulo)
+        {
             var canvas = RoleUIKit.CriarCanvas("RoleMenuUI", 100);
             if (canvas.GetComponent<GraphicRaycaster>() == null)
                 canvas.gameObject.AddComponent<GraphicRaycaster>();
@@ -48,7 +54,7 @@ namespace RoleUI
             menu._itens = itens;
             menu.aoEscolher = aoEscolher;
             if (logo == null) logo = Resources.Load<Sprite>("RoleUI/logo");
-            menu.Construir(canvas.transform, logo);
+            menu.Construir(canvas.transform, logo, subtitulo);
             canvas.gameObject.SetActive(false);
             return menu;
         }
@@ -64,7 +70,7 @@ namespace RoleUI
 #endif
         }
 
-        void Construir(Transform raiz, Sprite logo)
+        void Construir(Transform raiz, Sprite logo, string subtitulo)
         {
             var topo = new Vector2(.5f, 1f);
             var fundo = RoleUIKit.Caixa(raiz, "fundo", new Color(0.07f, 0.07f, 0.07f, 1f));
@@ -75,24 +81,48 @@ namespace RoleUI
             var mt = RoleUIKit.MeioTomImg(raiz, "meio_tom", new Color(1f, 1f, 1f, .07f));
             RoleUIKit.Esticar(mt.rectTransform);
 
+            float yLista;
             if (logo != null)
             {
                 var img = RoleUIKit.Caixa(raiz, "logo", Color.white);
                 img.sprite = logo;
                 img.preserveAspect = true;
-                RoleUIKit.Ancorar(img.rectTransform, topo, topo, new Vector2(0f, -30f), new Vector2(720f, 400f));
+                // Logo no topo com altura reduzida para abrir espaço ao subtítulo e à lista
+                RoleUIKit.Ancorar(img.rectTransform, topo, topo, new Vector2(0f, -18f), new Vector2(680f, 280f));
+
+                if (!string.IsNullOrWhiteSpace(subtitulo))
+                {
+                    var st = RoleUIKit.Texto(raiz, "subtitulo", subtitulo, 32f, RoleTheme.Paper, RoleTheme.Marker, TextAlignmentOptions.Center);
+                    RoleUIKit.Ancorar(st.rectTransform, topo, topo, new Vector2(0f, -288f), new Vector2(900f, 44f));
+                    yLista = -344f;
+                }
+                else
+                {
+                    yLista = -314f;
+                }
             }
             else
             {
-                var t = RoleUIKit.TextoGraffiti(raiz, "titulo", RoleStrings.MenuTituloFallback, 110f);
-                RoleUIKit.Ancorar(t, topo, topo, new Vector2(0f, -34f), new Vector2(900f, 250f));
+                var t = RoleUIKit.TextoGraffiti(raiz, "titulo", RoleStrings.MenuTituloFallback, 96f);
+                RoleUIKit.Ancorar(t, topo, topo, new Vector2(0f, -24f), new Vector2(900f, 220f));
                 t.localRotation = Quaternion.Euler(0f, 0f, 3f);
+
+                if (!string.IsNullOrWhiteSpace(subtitulo))
+                {
+                    var st = RoleUIKit.Texto(raiz, "subtitulo", subtitulo, 32f, RoleTheme.Paper, RoleTheme.Marker, TextAlignmentOptions.Center);
+                    RoleUIKit.Ancorar(st.rectTransform, topo, topo, new Vector2(0f, -242f), new Vector2(900f, 44f));
+                    yLista = -298f;
+                }
+                else
+                {
+                    yLista = -266f;
+                }
             }
 
             var lista = RoleUIKit.Rect("lista", raiz);
-            RoleUIKit.Ancorar(lista, topo, topo, new Vector2(0f, -320f), new Vector2(420f, 0f));
+            RoleUIKit.Ancorar(lista, topo, topo, new Vector2(0f, yLista), new Vector2(480f, 0f));
             var v = lista.gameObject.AddComponent<VerticalLayoutGroup>();
-            RoleUIKit.ConfigurarV(v, 14f, TextAnchor.UpperCenter);
+            RoleUIKit.ConfigurarV(v, 12f, TextAnchor.UpperCenter);
             v.childForceExpandWidth = true;
             var fit = lista.gameObject.AddComponent<ContentSizeFitter>();
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -111,7 +141,7 @@ namespace RoleUI
                 _habilitado[i] = true;
                 var item = RoleUIKit.Painel(lista, "item_" + i, RoleTheme.Dark, 4f);
                 _itemRaiz[i] = item;
-                item.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
+                item.gameObject.AddComponent<LayoutElement>().preferredHeight = 50f;
                 foreach (Transform c in item) c.gameObject.AddComponent<RoleSkew>();
                 _fundo[i] = item.Find("fundo").GetComponent<Image>();
                 _vermelho[i] = item.Find("vermelho").gameObject;
@@ -122,16 +152,33 @@ namespace RoleUI
                 m.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
                 _marcador[i] = m.gameObject;
 
-                var r = RoleUIKit.Texto(item, "rotulo", _itens[i], 28f, RoleTheme.Paper, RoleTheme.Body, TextAlignmentOptions.MidlineLeft);
-                RoleUIKit.Esticar(r.rectTransform, 56f, 220f, 12f, 0f);
+                var r = RoleUIKit.Texto(item, "rotulo", _itens[i], 24f, RoleTheme.Paper, RoleTheme.Body, TextAlignmentOptions.MidlineLeft);
+                var rtRotulo = r.rectTransform;
+                rtRotulo.anchorMin = Vector2.zero;
+                rtRotulo.anchorMax = Vector2.one;
+                rtRotulo.pivot = new Vector2(0.5f, 0.5f);
+                rtRotulo.offsetMin = new Vector2(44f, 4f);
+                rtRotulo.offsetMax = new Vector2(-18f, -4f);
+                r.textWrappingMode = TextWrappingModes.NoWrap;
+                r.overflowMode = TextOverflowModes.Ellipsis;
+                r.raycastTarget = false;
                 _rotulo[i] = r;
 
-                var val = RoleUIKit.Texto(item, "valor", string.Empty, 24f, RoleTheme.Paper, RoleTheme.Body, TextAlignmentOptions.MidlineRight);
-                RoleUIKit.Ancorar(val.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-18f, 0f), new Vector2(200f, 0f));
-                val.rectTransform.offsetMin = new Vector2(val.rectTransform.offsetMin.x, 0f);
-                val.rectTransform.offsetMax = new Vector2(-18f, 0f);
+                var val = RoleUIKit.Texto(item, "valor", string.Empty, 20f, RoleTheme.Paper, RoleTheme.Body, TextAlignmentOptions.MidlineRight);
+                var rtValor = val.rectTransform;
+                rtValor.anchorMin = new Vector2(1f, 0f);
+                rtValor.anchorMax = new Vector2(1f, 1f);
+                rtValor.pivot = new Vector2(1f, 0.5f);
+                rtValor.offsetMin = new Vector2(-210f, 4f);
+                rtValor.offsetMax = new Vector2(-14f, -4f);
+                val.textWrappingMode = TextWrappingModes.NoWrap;
+                val.overflowMode = TextOverflowModes.Ellipsis;
                 val.raycastTarget = false;
                 _valor[i] = val;
+
+                // Garante que textos fiquem acima dos layers do painel
+                r.transform.SetAsLastSibling();
+                val.transform.SetAsLastSibling();
 
                 ConfigurarMouse(item.gameObject, i);
             }
@@ -141,7 +188,13 @@ namespace RoleUI
                 RoleStrings.MenuDicaSelecionarTecla + "|" + RoleStrings.MenuDicaSelecionarAcao,
                 RoleStrings.MenuDicaAjustarTecla + "|" + RoleStrings.MenuDicaAjustarAcao,
                 RoleStrings.MenuDicaFecharTecla + "|" + RoleStrings.MenuDicaFecharAcao);
-            RoleUIKit.Ancorar(dicas, new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0f, 26f), Vector2.zero);
+            RoleUIKit.Ancorar(dicas, new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0f, 24f), Vector2.zero);
+            var dicasFitter = dicas.GetComponent<ContentSizeFitter>();
+            if (dicasFitter != null)
+            {
+                dicasFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+                dicasFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            }
         }
 
         void ConfigurarMouse(GameObject alvo, int indice)
@@ -230,7 +283,17 @@ namespace RoleUI
         public void DefinirValor(int indice, string texto)
         {
             if (_valor == null || indice < 0 || indice >= _valor.Length) return;
-            if (_valor[indice] != null) _valor[indice].text = texto ?? string.Empty;
+            if (_valor[indice] == null) return;
+
+            string valor = texto ?? string.Empty;
+            _valor[indice].text = valor;
+
+            if (_rotulo != null && indice < _rotulo.Length && _rotulo[indice] != null)
+            {
+                bool temValor = !string.IsNullOrEmpty(valor);
+                var rt = _rotulo[indice].rectTransform;
+                rt.offsetMax = new Vector2(temValor ? -214f : -18f, -4f);
+            }
         }
 
         /// <summary>Permite marcar a instância como resolvida (evita reprocessar input/callbacks).</summary>

@@ -437,7 +437,7 @@ public abstract class MenuBase : MonoBehaviour
         string[] rotulos = new string[itens.Count];
         for (int i = 0; i < itens.Count; i++) rotulos[i] = itens[i].rotulo ?? string.Empty;
 
-        roleMenuUI = RoleMenuUI.Criar(rotulos, AoEscolherRoleUI);
+        roleMenuUI = RoleMenuUI.Criar(rotulos, AoEscolherRoleUI, null, titulo);
         roleMenuUI.aoCancelar = TratarCancelar;
         roleMenuUI.aoAjustar = AoAjustarRoleUI;
         roleMenuUI.lerTeclado = true;
