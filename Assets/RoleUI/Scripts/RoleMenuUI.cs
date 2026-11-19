@@ -45,7 +45,7 @@ namespace RoleUI
         /// <summary>Cria o menu com subtítulo de tela opcional (ex.: Menu Principal, Pausa, Configurações).</summary>
         public static RoleMenuUI Criar(string[] itens, System.Action<int> aoEscolher, Sprite logo, string subtitulo)
         {
-            var canvas = RoleUIKit.CriarCanvas("RoleMenuUI", 100);
+            var canvas = RoleUIKit.CriarCanvas("RoleMenuUI", 110);
             if (canvas.GetComponent<GraphicRaycaster>() == null)
                 canvas.gameObject.AddComponent<GraphicRaycaster>();
             GarantirEventSystem();

@@ -20,7 +20,7 @@ namespace RoleUI
             {
                 if (_instancia == null)
                 {
-                    var canvas = RoleUIKit.CriarCanvas("RoleDialogueUI", 90);
+                    var canvas = RoleUIKit.CriarCanvas("RoleDialogueUI", 150);
                     _instancia = canvas.gameObject.AddComponent<RoleDialogueUI>();
                     _instancia.Construir(canvas.transform);
                     DontDestroyOnLoad(canvas.gameObject);

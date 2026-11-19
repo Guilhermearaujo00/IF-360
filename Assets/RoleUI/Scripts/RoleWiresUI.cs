@@ -20,7 +20,7 @@ namespace RoleUI
             {
                 if (_instancia == null)
                 {
-                    var canvas = RoleUIKit.CriarCanvas("RoleWiresUI", 110);
+                    var canvas = RoleUIKit.CriarCanvas("RoleWiresUI", 120);
                     _instancia = canvas.gameObject.AddComponent<RoleWiresUI>();
                     _instancia._raiz = canvas.transform;
                     canvas.gameObject.SetActive(false);

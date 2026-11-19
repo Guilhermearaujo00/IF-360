@@ -21,7 +21,7 @@ namespace RoleUI
             {
                 if (_instancia == null)
                 {
-                    var canvas = RoleUIKit.CriarCanvas("RoleLoadingUI", 200);
+                    var canvas = RoleUIKit.CriarCanvas("RoleLoadingUI", 300);
                     _instancia = canvas.gameObject.AddComponent<RoleLoadingUI>();
                     _instancia.Construir(canvas.transform);
                     canvas.gameObject.SetActive(false);
