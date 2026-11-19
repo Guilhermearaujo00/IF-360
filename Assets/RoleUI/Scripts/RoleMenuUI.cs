@@ -322,6 +322,7 @@ namespace RoleUI
             _frameIgnorarCancelar = Time.frameCount;
             gameObject.SetActive(true);
             _ativoInstancia = true;
+            Ativo = true;
             Atualizar();
         }
 
@@ -375,7 +376,7 @@ namespace RoleUI
         /// <summary>Move a seleção no menu (direção -1 para cima, +1 para baixo).</summary>
         public void Mover(int direcao)
         {
-            if (!Ativo || _resolvido || direcao == 0) return;
+            if (!_ativoInstancia || _resolvido || direcao == 0) return;
             Selecionar(IndiceNavegacao(direcao > 0 ? 1 : -1));
         }
 

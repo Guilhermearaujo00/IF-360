@@ -26,6 +26,7 @@ public class TelaInventario : MenuBase
 
     protected override void ConstruirConteudo()
     {
+        itens.Clear();
         // Item "Voltar" fixo
         AdicionarItem("Voltar", Fechar);
 
@@ -52,8 +53,8 @@ public class TelaInventario : MenuBase
             }
         }
 
-        // Reconstrói a UI com a lista atualizada
-        if (painel != null)
+        // Reconstrói a UI com a lista atualizada (legado ou RoleUI)
+        if (painel != null || roleMenuUI != null)
         {
             RecriarPainel();
         }

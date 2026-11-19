@@ -29,6 +29,7 @@ public class TelaConfiguracoes : MenuBase
 
     protected override void ConstruirConteudo()
     {
+        itens.Clear();
         AdicionarItem("Volume Geral", null,
             () => $"{(volumeMaster * 100f):F0}%",
             () => AjustarVolume(ref volumeMaster, -0.1f, PREFS_VOLUME_MASTER),

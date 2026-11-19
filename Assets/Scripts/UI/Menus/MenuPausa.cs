@@ -80,6 +80,7 @@ public class MenuPausa : MenuBase
 
     protected override void ConstruirConteudo()
     {
+        itens.Clear();
         // Itens do menu pausa
         AdicionarItem("Continuar", Fechar);
         AdicionarItem("Configurações", AbrirConfiguracoes);

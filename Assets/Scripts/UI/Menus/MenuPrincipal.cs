@@ -23,6 +23,7 @@ public class MenuPrincipal : MenuBase
 
     protected override void ConstruirConteudo()
     {
+        itens.Clear();
         AdicionarItem("Iniciar Jogo", IniciarJogo);
         AdicionarItem("Continuar", ContinuarJogo);
         AdicionarItem("Configurações", AbrirConfiguracoes);
