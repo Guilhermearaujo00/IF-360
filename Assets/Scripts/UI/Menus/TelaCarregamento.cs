@@ -19,7 +19,7 @@ public class TelaCarregamento : MonoBehaviour
     [SerializeField] private bool usarRoleUI;
 
     /// <summary>Alternância global para uso do RoleUI quando a instância é criada em runtime.</summary>
-    public static bool UsarRoleUIGlobal;
+    public static bool UsarRoleUIGlobal = true;
 
     private GameObject painel;
     private TMP_Text textoStatus;
@@ -31,7 +31,7 @@ public class TelaCarregamento : MonoBehaviour
     private static void ResetarInstancia()
     {
         Instancia = null;
-        UsarRoleUIGlobal = false;
+        UsarRoleUIGlobal = true;
     }
 
     private void Awake()
