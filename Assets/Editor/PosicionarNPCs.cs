@@ -491,6 +491,11 @@ public static class PosicionarNPCs
             Undo.AddComponent<NPCAnimacao>(npc);
         }
 
+        if (npc.GetComponent<NPCGroundAlignment>() == null)
+        {
+            Undo.AddComponent<NPCGroundAlignment>(npc);
+        }
+
         EditorUtility.SetDirty(comp);
     }
 

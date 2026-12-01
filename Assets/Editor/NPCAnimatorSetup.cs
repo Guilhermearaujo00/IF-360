@@ -126,6 +126,12 @@ public static class NPCAnimatorSetup
             if (avatar != null) animator.avatar = avatar;
             animator.applyRootMotion = false;
             EditorUtility.SetDirty(animator);
+
+            // Garante proteção de alinhamento ao solo em runtime
+            if (npc.GetComponent<IF360.NPCGroundAlignment>() == null)
+            {
+                Undo.AddComponent<IF360.NPCGroundAlignment>(npc);
+            }
             aplicados++;
         }
 
@@ -150,15 +156,28 @@ public static class NPCAnimatorSetup
 
         importador.animationType = ModelImporterAnimationType.Human;
 
-        if (loop)
+        ModelImporterClipAnimation[] clipes = importador.clipAnimations;
+        if (clipes == null || clipes.Length == 0) clipes = importador.defaultClipAnimations;
+        if (clipes != null && clipes.Length > 0)
         {
-            ModelImporterClipAnimation[] clipes = importador.clipAnimations;
-            if (clipes == null || clipes.Length == 0) clipes = importador.defaultClipAnimations;
-            if (clipes != null)
+            foreach (ModelImporterClipAnimation clipe in clipes)
             {
-                foreach (ModelImporterClipAnimation clipe in clipes) clipe.loopTime = true;
-                importador.clipAnimations = clipes;
+                clipe.loopTime = loop;
+                // Os flags de blend de loop (loopBlend/Orientation/PositionY/PositionXZ)
+                // são definidos diretamente nos .fbx.meta normalizados (API varia por versão do Unity).
+
+                // CAMADA A: Bake Into Pose completo para animações estacionárias.
+                // Mantém a pose enraizada (sem root motion aplicado em runtime),
+                // reduzindo divergência Editor x Player (Windows/WebGL).
+                clipe.lockRootHeightY = true;
+                clipe.lockRootRotation = true;
+                clipe.lockRootPositionXZ = true;
+                clipe.keepOriginalPositionY = true;      // Baseado em Original (Y)
+                clipe.keepOriginalOrientation = true;    // Baseado em Original (rot.)
+                clipe.keepOriginalPositionXZ = true;     // Baseado em Original (XZ)
+                clipe.heightFromFeet = false;            // Evita recentragem por "Feet"
             }
+            importador.clipAnimations = clipes;
         }
 
         importador.SaveAndReimport();
